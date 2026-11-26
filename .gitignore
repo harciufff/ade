@@ -1,0 +1,9 @@
+node_modules/
+out/
+dist/
+.DS_Store
+*.log
+# Docs interni (non pubblici per ora)
+AGENTS.md
+ARCHITECTURE.md
+PLAN.md
