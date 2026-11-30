@@ -1,0 +1,13 @@
+node_modules/
+out/
+dist/
+.npm-cache/
+.DS_Store
+*.log
+.env
+.env.*
+.tmp-*
+# Docs interni (non pubblici per ora)
+AGENTS.md
+ARCHITECTURE.md
+PLAN.md

@@ -1,0 +1,526 @@
+:root {
+  --frame: #131417;
+  --terminal: #000000;
+  --row-hover: #1d1e22;
+  --row-active: #26272c;
+  --card-border: #26272c;
+  --text: #e9e9ec;
+  --text-mid: #a0a0a8;
+  --text-dim: #74747d;
+  --accent: #7aa2f7;
+  --green: #5fd08a;
+  --red: #f87171;
+  --yellow: #e3b341;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--frame);
+  color: var(--text);
+  font:
+    13px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    'SF Pro Text',
+    'Segoe UI',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.app {
+  display: flex;
+  height: 100%;
+  background: var(--frame);
+}
+
+/* ---------- Sidebar ---------- */
+
+.sidebar {
+  width: 168px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  user-select: none;
+}
+
+.sidebar-head {
+  height: 46px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 10px 0 82px; /* spazio per i traffic lights */
+  -webkit-app-region: drag;
+}
+
+.sidebar-head button {
+  -webkit-app-region: no-drag;
+}
+
+.sidebar-name {
+  flex: none;
+  padding: 0 12px 6px;
+  font-size: 10.5px;
+  text-align: center;
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.icon-button {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: default;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    opacity 120ms ease;
+}
+
+.icon-button:hover {
+  background: var(--row-hover);
+  color: var(--text);
+}
+
+/* ---------- Corpo ---------- */
+
+.session-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Il frame antracite di 10px a destra conta come spazio: 15 a sinistra, 5+10 a destra. */
+  padding: 2px 5px 4px 15px;
+}
+
+.session {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  margin-bottom: 2px;
+  transition: background-color 120ms ease;
+}
+
+.session:hover {
+  background: var(--row-hover);
+}
+
+.session.selected {
+  background: var(--row-active);
+}
+
+.session-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  text-align: center;
+  cursor: default;
+}
+
+.session-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  text-align: center;
+  color: var(--text-mid);
+}
+
+.session.selected .session-title {
+  color: var(--text);
+}
+
+.machine {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #202024;
+  color: #b8c7ff;
+  font-size: 10px;
+}
+
+.session .close {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+}
+
+.session:hover .close,
+.session.selected .close {
+  opacity: 1;
+}
+
+/* ---------- Terminale in card ---------- */
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  /* Il margine attorno alla card resta del frame: premuto non seleziona testo. */
+  padding: 10px;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.panes {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  -webkit-app-region: no-drag;
+}
+
+.pane {
+  display: none;
+  position: absolute;
+  inset: 0;
+}
+
+.panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--terminal);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.pane.active {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.terminal-host {
+  --pad-left: 16px;
+  /* Padding destro = riserva della scrollbar, così la griglia non ci finisce sotto. */
+  --pad-right: 14px;
+  --pad-top: 10px;
+  --scrollbar: 10px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: var(--pad-top) var(--pad-right) 10px var(--pad-left);
+  overflow: hidden;
+  user-select: text;
+}
+
+/* Cornice che prolunga lo sfondo del programma fuori dalla griglia. */
+.gutter {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.gutter > span {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.gutter-top,
+.gutter-bottom {
+  left: 0;
+  right: 0;
+}
+
+.gutter-top {
+  top: 0;
+}
+
+.gutter-bottom {
+  bottom: 0;
+}
+
+.gutter-left {
+  left: 0;
+}
+
+.gutter-right {
+  right: 0;
+}
+
+.terminal-host .xterm {
+  height: 100%;
+  user-select: text;
+}
+
+/*
+ * Il widget di scorrimento si estende dentro la cornice: la rotella ci arriva
+ * anche sopra la scrollbar, che resta il controllo del pregresso.
+ */
+.terminal-host .xterm .xterm-scrollable-element {
+  right: calc(var(--pad-right) * -1) !important;
+  z-index: 4;
+}
+
+/*
+ * Scrollbar di xterm: è un elemento dell'app, non del programma. Sta nella
+ * cornice destra (l'area riservata, --scrollbar), è tenue ma sempre visibile e
+ * trascinabile: xterm da solo la nasconde finché non scorri.
+ */
+.terminal-host .xterm .xterm-scrollable-element > .scrollbar.vertical {
+  width: var(--scrollbar) !important;
+  right: 0 !important;
+  padding-right: 0;
+  /* `invisible` da xterm: opacità 0 e nessun click. Qui resta il controllo. */
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+.terminal-host .xterm .xterm-scrollable-element > .scrollbar > .slider {
+  width: var(--scrollbar) !important;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background-clip: padding-box !important;
+}
+/* Il pulsante invisibile "giù in fondo" resta cliccabile anche senza frecce. */
+.terminal-host .xterm .xterm-scrollable-element > .scrollbar.vertical > .scra {
+  background-image: none !important;
+}
+
+/* Barra comandi: appoggiata alla cornice in basso a destra della card, sopra la viewport. */
+.shortcut-bar {
+  position: absolute;
+  right: calc(8px + 14px);
+  bottom: 18px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(20, 20, 24, 0.55);
+  backdrop-filter: blur(10px);
+  user-select: none;
+}
+
+.shortcut {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-mid);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+}
+
+.shortcut:hover {
+  background: var(--row-hover);
+  color: var(--text);
+}
+
+.shortcut-wide {
+  min-width: 22px;
+}
+
+.shortcut-sep {
+  width: 1px;
+  height: 12px;
+  margin: 0 2px;
+  background: #303036;
+}
+
+/* ---------- Stato vuoto ---------- */
+
+.empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--text-dim);
+  overflow: hidden;
+}
+
+.empty p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-mid);
+}
+
+.button {
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: default;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.button.primary {
+  background: var(--text);
+  color: #0a0a0c;
+}
+
+.button.primary:hover {
+  background: #ffffff;
+}
+
+/* ---------- Command palette (⌘T) ---------- */
+
+.palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(3px);
+  -webkit-app-region: no-drag;
+}
+
+.palette {
+  width: 380px;
+  max-width: calc(100vw - 40px);
+  max-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--frame);
+  border-radius: 12px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  outline: none;
+}
+
+.palette-head {
+  flex: none;
+  padding: 12px 14px 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.palette-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.palette-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: default;
+}
+
+.palette-item.active {
+  background: var(--row-active);
+}
+
+.palette-item:disabled {
+  opacity: 0.55;
+}
+
+.palette-label {
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.palette-sub {
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+.palette-note {
+  padding: 12px;
+  font-size: 11.5px;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+.palette-note.error {
+  color: var(--red);
+  text-align: left;
+}
+
+.palette-foot {
+  flex: none;
+  display: flex;
+  gap: 12px;
+  padding: 6px 14px 10px;
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+
+/* ---------- Scrollbar ---------- */
+
+.session-list::-webkit-scrollbar {
+  width: 10px;
+}
+
+.session-list::-webkit-scrollbar-thumb {
+  background: #2a2a30;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background-clip: padding-box;
+}
+
+.session-list::-webkit-scrollbar-thumb:hover {
+  background: #38383f;
+  background-clip: padding-box;
+}

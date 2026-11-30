@@ -1,0 +1,27 @@
+/*
+ * Font del terminale, spedito con l'app: le icone Nerd Font si vedono subito,
+ * anche se nessun font con le icone è installato nel sistema.
+ *
+ * Iosevka Nerd Font, variante Mono (le icone occupano una cella sola, così la
+ * griglia del terminale resta allineata). SIL OFL 1.1: vedi OFL.txt qui accanto.
+ * Rigenerabile con `node scripts/bundle-font.cjs` a partire dal TTF completo.
+ *
+ * `font-display: block` evita che xterm misuri le celle sul font di ripiego:
+ * il terminale viene montato solo a font caricato (vedi components/TerminalView).
+ */
+
+@font-face {
+  font-family: 'Iosevka NF Orbade';
+  src: url('./assets/fonts/iosevka-nf-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Iosevka NF Orbade';
+  src: url('./assets/fonts/iosevka-nf-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
