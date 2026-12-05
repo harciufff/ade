@@ -26,7 +26,8 @@ export function parseOrbOsc(data: string): OrbInfo | null {
 /** `/Users/me/work/ade` → `~/work/ade`; più profondo → `~/…/ade/src`. */
 export function orbPath(cwd: string, user: string, home: string): string {
   if (cwd === '/') return '/'
-  const homes = [home, `/home/${user}`, `/Users/${user}`].filter(Boolean)
+  // OrbStack monta il filesystem del Mac in /mnt/mac: la home è anche lì.
+  const homes = [home, `/mnt/mac${home}`, `/home/${user}`, `/Users/${user}`].filter(Boolean)
   const base = homes.find((candidate) => cwd === candidate || cwd.startsWith(candidate + '/'))
   const parts = (base ? cwd.slice(base.length + 1) : cwd).split('/').filter(Boolean)
   const short = parts.length > 2 ? parts.slice(-2) : parts

@@ -188,10 +188,9 @@ input:focus-visible {
 
 .machine {
   flex: none;
-  max-width: 64px;
-  overflow: hidden;
+  /* Etichetta del contesto mai troncata: larghezza naturale, tetto al 45%. */
+  max-width: 45%;
   white-space: nowrap;
-  text-overflow: ellipsis;
   font-family: var(--font-mono);
   font-size: var(--text-meta);
   color: var(--muted-foreground);
@@ -253,6 +252,11 @@ input:focus-visible {
   overflow: hidden;
   user-select: text;
   background: transparent;
+  /* Stessa prima riga del chooser: il padding sta sul contenitore, non su xterm.
+     Il componente riscrive l'offset con la mezza riga reale di xterm; il
+     calcolo in `em` resta il riferimento prima del mount e per il chooser. */
+  padding-top: var(--first-line-offset);
+  padding-bottom: var(--panel-padding);
 }
 
 /* Ogni livello dipinge: niente nero di xterm.css o trasparente sopra il nero.
@@ -347,10 +351,6 @@ input:focus-visible {
   font-family: 'Iosevka NF Hatch', var(--font-mono);
   line-height: var(--chooser-line-height);
   color: var(--terminal-fg);
-  --chooser-top-offset: max(
-    0px,
-    calc(var(--chooser-prompt-center) - var(--panel-padding) - 0.5em * var(--chooser-line-height))
-  );
   container-type: inline-size;
   container-name: chooser;
 }
@@ -365,7 +365,7 @@ input:focus-visible {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  padding-top: var(--chooser-top-offset);
+  padding-top: var(--first-line-offset);
   display: flex;
   flex-direction: column;
 }
@@ -517,7 +517,7 @@ input:focus-visible {
   flex: none;
   width: var(--chooser-preview-width);
   margin-left: 2ch;
-  padding: var(--chooser-top-offset) 0 0 2ch;
+  padding: var(--first-line-offset) 0 0 2ch;
   border-left: 1px solid var(--chooser-border);
   overflow-y: auto;
   scrollbar-width: none;

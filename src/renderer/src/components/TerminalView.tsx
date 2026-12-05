@@ -2,7 +2,7 @@ import type { IDisposable, ITheme } from '@xterm/xterm'
 import { WebglAddon } from '@xterm/addon-webgl'
 import { Terminal } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { parseOrbOsc, type OrbInfo } from '../state/orb'
 import { subscribePty } from '../state/pty-bus'
 import type { Session } from '../state/sessions'
@@ -16,6 +16,7 @@ import {
   forgetTerminal,
   isZoomChord,
   rememberTerminal,
+  subscribeZoom,
   terminalOf,
   zoomStepFromCode
 } from '../terminal-zoom'
@@ -82,6 +83,18 @@ export function TerminalView({ session, active, canFocus, onTitle, onOrb }: Term
   onTitleRef.current = onTitle
   const onOrbRef = useRef(onOrb)
   onOrbRef.current = onOrb
+  const [fontSize, setFontSize] = useState(() => currentFontSize())
+
+  useEffect(() => subscribeZoom(() => setFontSize(currentFontSize())), [])
+
+  // La cornice misura in `em`: dopo lo zoom il fit va rifatto prima del paint,
+  // altrimenti la griglia resta dimensionata sul padding vecchio.
+  useLayoutEffect(() => {
+    const host = hostRef.current
+    const page = pageRef.current
+    const term = page ? terminalOf(page) : null
+    if (host && term) fitIfChanged(term, host, session.id)
+  }, [fontSize, session.id])
 
   useEffect(() => {
     const host = hostRef.current
@@ -235,7 +248,7 @@ export function TerminalView({ session, active, canFocus, onTitle, onOrb }: Term
 
   return (
     <section ref={pageRef} className={active ? 'pane active' : 'pane'} aria-hidden={!active}>
-      <div className="terminal-host" ref={hostRef} data-session={session.id} />
+      <div className="terminal-host" ref={hostRef} data-session={session.id} style={{ fontSize }} />
       <div className="term-scrollbar" ref={scrollRef}>
         <div className="term-thumb" />
       </div>
@@ -339,8 +352,28 @@ function handleWheel(term: Terminal, event: WheelEvent): void {
   event.stopPropagation()
 }
 
+/**
+ * Prima riga sull'asse di `--first-line-center`: il padding è
+ * `centro - metà riga`, e la metà riga è quella vera di xterm (altezza della
+ * cella), non `0.5em`: la cella è char height × line-height e cambia con lo zoom.
+ * Il valore va in `--first-line-offset`, così la formula resta in CSS.
+ */
+function alignFirstLine(host: HTMLElement, term: Terminal): void {
+  const cell = cellSize(term)
+  const panel = host.parentElement
+  if (!cell || !panel) return
+  const center = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue('--first-line-center')
+  )
+  const panelPadding = Number.parseFloat(getComputedStyle(panel).paddingTop)
+  if (!Number.isFinite(center) || !Number.isFinite(panelPadding)) return
+  const offset = Math.max(0, center - panelPadding - cell.height / 2)
+  host.style.setProperty('--first-line-offset', `${offset.toFixed(2)}px`)
+}
+
 /** `fitTerminal` ridimensiona xterm: manda il resize al PTY solo se righe/colonne cambiano. */
 function fitIfChanged(term: Terminal, host: HTMLElement, id: string): void {
+  alignFirstLine(host, term)
   if (fitTerminal(term, host)) window.api.pty.resize(id, term.cols, term.rows)
 }
 

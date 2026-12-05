@@ -114,11 +114,6 @@ export function App() {
           applyZoom(zoomStepFromCode(event.code))
           return
         }
-        if (event.key === 'Escape') {
-          event.preventDefault()
-          cancelDraft()
-          return
-        }
         if (mod && event.code === 'KeyW') {
           event.preventDefault()
           // Col solo chooser aperto ⌘W chiude la finestra, non lascia un vuoto.

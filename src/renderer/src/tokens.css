@@ -85,16 +85,27 @@
   /* Chooser in-panel: stessa griglia e stessi colori del terminale */
   --chooser-muted: var(--terminal-bright-black);
   --chooser-name: color-mix(in srgb, var(--terminal-fg) 70%, transparent);
-  --chooser-line-height: 1.15;
+  --chooser-line-height: var(--first-line-height);
   --chooser-gap: calc(1em * var(--chooser-line-height));
   --chooser-hint-size: 13px;
   --chooser-pointer-width: 2ch;
   --chooser-marker-width: 2ch;
-  --chooser-prompt-center: calc(var(--topbar-height) / 2);
   --chooser-cursor-width: 1ch;
   --chooser-preview-width: 55%;
   --chooser-border: color-mix(in srgb, var(--terminal-fg) 8%, transparent);
   --chooser-selected: color-mix(in srgb, var(--terminal-fg) 10%, transparent);
+
+  /* Prima riga del pannello (prompt del chooser, prima riga del terminale):
+     asse del contenuto, unico punto di verità per chooser e terminale. */
+  --first-line-center: 34px;
+  --first-line-height: 1.15;
+  /* Offset comune ai due pannelli: em = font-size del pannello che lo usa.
+     Il terminale lo riscrive inline con la mezza riga reale di xterm: la cella
+     non è alta 1em (char height × line-height), quindi il conto va fatto lì. */
+  --first-line-offset: max(
+    0px,
+    calc(var(--first-line-center) - var(--panel-padding) - 0.5em * var(--first-line-height))
+  );
 
   /* Geometria */
   --radius: 10px;

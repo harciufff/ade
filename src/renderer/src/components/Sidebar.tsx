@@ -38,7 +38,7 @@ export function Sidebar({ sessions, activeId, appName, draft, onSelect, onClose,
               onClick={() => onSelect(session.id)}
               title={session.title}
             >
-              <span className="session-title">{session.title}</span>
+              <span className="session-title">{titleLabel(session.title)}</span>
               <span className="machine">
                 {session.machine ? `orb:${session.machine}` : 'local'}
               </span>
@@ -64,6 +64,20 @@ export function Sidebar({ sessions, activeId, appName, draft, onSelect, onClose,
       </nav>
     </aside>
   )
+}
+
+/** Spazio del titolo in sidebar (~14 caratteri di coda): il troncamento
+ *  mangia l'inizio, così l'ultimo segmento del path resta sempre leggibile. */
+const TITLE_TAIL = 14
+
+function titleLabel(title: string): string {
+  const parts = title.split('/').filter(Boolean)
+  if (parts.length <= 2) return title
+  const pair = parts.slice(-2).join('/')
+  const tail = pair.length > TITLE_TAIL ? parts[parts.length - 1] : pair
+  // "zsh ~/…/ade/src" → il programma resta davanti al path.
+  const space = parts[0].indexOf(' ')
+  return space > 0 ? `${parts[0].slice(0, space + 1)}…/${tail}` : `…/${tail}`
 }
 
 function PlusIcon() {
