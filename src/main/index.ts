@@ -1,8 +1,10 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { hostname, homedir, userInfo } from 'node:os'
 import { join } from 'node:path'
 import { IPC } from '../shared/ipc'
 import { installMenu } from './menu'
 import { registerIpcHandlers } from './ipc-handlers'
+import { cachedMachines, prefetchMachines } from './orb-cli'
 import { PtyManager } from './pty-manager'
 
 // Nome dell'app nel menu macOS e nei percorsi utente: senza questo, in dev
@@ -63,10 +65,26 @@ function createWindow(): void {
   else void window.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
-app.whenReady().then(() => {
-  ipcMain.handle(IPC.appInfo, () => ({ name: 'HATCH' }))
+app.whenReady().then(async () => {
+  const info = {
+    name: 'HATCH',
+    shell: process.env.SHELL || '/bin/zsh',
+    cwd: homedir(),
+    user: userInfo().username,
+    host: hostname()
+  }
+  ipcMain.handle(IPC.appInfo, () => info)
+  // Sync: il preload legge la cache già pronta prima del primo frame.
+  ipcMain.on(IPC.orbMachinesCache, (event) => {
+    event.returnValue = cachedMachines()
+  })
+  ipcMain.on(IPC.appClose, (event) => {
+    BrowserWindow.fromWebContents(event.sender)?.close()
+  })
   installMenu()
   registerIpcHandlers(ptys)
+  // La lista è pronta al primo frame: niente stato di caricamento all'avvio.
+  await prefetchMachines()
   createWindow()
 
   app.on('activate', () => {

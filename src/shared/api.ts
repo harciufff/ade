@@ -2,6 +2,7 @@ import type {
   AppInfo,
   CreatedSession,
   CreateSessionRequest,
+  MachineDetail,
   OrbMachines,
   SessionId
 } from './types'
@@ -10,9 +11,13 @@ import type {
 export interface HatchApi {
   app: {
     info(): Promise<AppInfo>
+    closeWindow(): void
   }
   orb: {
     machines(): Promise<OrbMachines>
+    /** Cache letta dal main prima del primo frame (sync, può essere null). */
+    machinesInitial(): OrbMachines | null
+    machineInfo(name: string): Promise<MachineDetail>
   }
   pty: {
     spawn(request: CreateSessionRequest): Promise<CreatedSession>

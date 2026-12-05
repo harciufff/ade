@@ -5,16 +5,23 @@ import type {
   AppInfo,
   CreatedSession,
   CreateSessionRequest,
+  MachineDetail,
   OrbMachines,
   SessionId
 } from '../shared/types'
 
+// Letta una volta, prima del primo frame: il main ha già riscaldato la cache.
+const machinesInitial = ipcRenderer.sendSync(IPC.orbMachinesCache) as OrbMachines | null
+
 const api: HatchApi = {
   app: {
-    info: () => ipcRenderer.invoke(IPC.appInfo) as Promise<AppInfo>
+    info: () => ipcRenderer.invoke(IPC.appInfo) as Promise<AppInfo>,
+    closeWindow: () => ipcRenderer.send(IPC.appClose)
   },
   orb: {
-    machines: () => ipcRenderer.invoke(IPC.orbMachines) as Promise<OrbMachines>
+    machines: () => ipcRenderer.invoke(IPC.orbMachines) as Promise<OrbMachines>,
+    machinesInitial: () => machinesInitial,
+    machineInfo: (name: string) => ipcRenderer.invoke(IPC.orbMachineInfo, name) as Promise<MachineDetail>
   },
   pty: {
     spawn: (request: CreateSessionRequest) => ipcRenderer.invoke(IPC.ptySpawn, request) as Promise<CreatedSession>,

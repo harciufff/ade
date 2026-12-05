@@ -331,223 +331,257 @@ input:focus-visible {
   background: var(--terminal-thumb-active);
 }
 
-/* ---------- Stato vuoto ---------- */
+/* ---------- Session chooser (fzf dentro il pannello) ---------- */
 
-.empty {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  overflow: hidden;
-  color: var(--muted-foreground);
-  background: var(--terminal-bg);
+/* Nessun box e nessuna animazione: stesso fondo, font e griglia del terminale. */
+.pane.chooser-pane {
+  background-color: var(--terminal-extend, var(--terminal-bg));
+  transition: none;
 }
 
-.empty p {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--muted-foreground);
-}
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  cursor: default;
-  transition:
-    background-color var(--duration) ease,
-    scale var(--duration) ease;
-}
-
-.button:active {
-  scale: 0.98;
-}
-
-.button.primary {
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-
-.button.primary:hover {
-  background: var(--primary-hover);
-}
-
-.button.primary kbd {
-  padding: 1px 4px;
-  border-radius: var(--radius-kbd);
-  background: var(--kbd-on-primary);
-  font-family: var(--font-mono);
-  font-size: var(--text-micro);
-  font-weight: var(--weight-medium);
-}
-
-/* ---------- Command palette ---------- */
-
-.palette-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 20vh 20px 20px;
-  -webkit-app-region: no-drag;
-}
-
-.palette {
-  width: 480px;
-  max-width: calc(100vw - 40px);
-  max-height: 60vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--overlay-bg);
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius);
-  box-shadow: var(--overlay-shadow);
-  -webkit-backdrop-filter: blur(var(--overlay-blur)) saturate(var(--overlay-saturate));
-  backdrop-filter: blur(var(--overlay-blur)) saturate(var(--overlay-saturate));
-  outline: none;
-  animation: palette-in var(--duration) var(--ease-out);
-}
-
-@keyframes palette-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
-.palette:focus,
-.palette:focus-visible {
-  outline: none;
-}
-
-.palette-head {
-  flex: none;
-  padding: 12px 14px 6px;
-  font-size: var(--text-meta);
-  font-weight: var(--weight-medium);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-.palette-list {
-  flex: 0 1 auto;
+.chooser {
+  flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  overflow-y: auto;
-  padding: 4px 6px 6px;
+  font-family: 'Iosevka NF Hatch', var(--font-mono);
+  line-height: var(--chooser-line-height);
+  color: var(--terminal-fg);
+  container-type: inline-size;
+  container-name: chooser;
 }
 
-.palette-item {
-  width: 100%;
-  height: 36px;
+.chooser-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.chooser-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chooser-prompt-row {
   flex: none;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  text-align: left;
-  cursor: default;
-  transition: background-color var(--duration) ease;
+  align-items: baseline;
 }
 
-.palette-item.active {
-  background: var(--accent-selected);
+.chooser-prompt {
+  flex: none;
+  color: var(--chooser-muted);
+  white-space: pre;
 }
 
-.palette-item:disabled {
-  opacity: 0.55;
+.chooser-prompt-arrow {
+  color: var(--primary);
 }
 
-.palette-label {
+.chooser-typing {
+  position: relative;
   flex: 1;
+  min-width: 0;
+  height: calc(1em * var(--chooser-line-height));
+}
+
+.chooser-input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+  color: var(--terminal-fg);
+  /* Il blocco sotto è il cursore: quello nativo resta invisibile. */
+  caret-color: transparent;
+  outline: none;
+}
+
+.chooser-input:focus,
+.chooser-input:focus-visible {
+  outline: none;
+}
+
+.chooser-cursor {
+  position: absolute;
+  top: 0;
+  width: var(--chooser-cursor-width);
+  height: calc(1em * var(--chooser-line-height));
+  background: var(--terminal-cursor);
+  pointer-events: none;
+}
+
+.chooser-counter {
+  flex: none;
+  padding-left: 2ch;
+  color: var(--chooser-muted);
+  white-space: pre;
+}
+
+.chooser-separator {
+  flex: none;
+  height: 0;
+  margin: calc(var(--chooser-gap) * 0.5) 0;
+  border-top: 1px solid var(--chooser-border);
+}
+
+.chooser-row {
+  flex: none;
+  display: grid;
+  grid-template-columns:
+    var(--chooser-marker-width)
+    var(--chooser-name-col)
+    var(--chooser-image-col)
+    var(--chooser-state-col);
+  column-gap: 2ch;
+  align-items: center;
+  height: calc(1em * var(--chooser-line-height));
+  white-space: pre;
+}
+
+.chooser-column-head {
+  color: var(--chooser-muted);
+}
+
+.chooser-marker {
+  color: var(--primary);
+}
+
+.chooser-pointer {
+  white-space: pre;
+}
+
+.chooser-row:not(.selected) .chooser-pointer {
+  color: transparent;
+}
+
+.chooser-mark {
+  color: var(--primary);
+}
+
+.chooser-name {
+  color: var(--chooser-name);
+}
+
+.chooser-row.selected {
+  background: var(--chooser-selected);
+}
+
+.chooser-row.selected .chooser-name {
+  color: var(--terminal-fg);
+  font-weight: 600;
+}
+
+.chooser-match {
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.chooser-image,
+.chooser-state {
+  color: var(--chooser-muted);
+}
+
+.chooser-state.running {
+  color: var(--success);
+}
+
+.chooser-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.chooser-list::-webkit-scrollbar {
+  display: none;
+}
+
+.chooser-preview {
+  flex: none;
+  width: var(--chooser-preview-width);
+  margin-left: 2ch;
+  padding-left: 2ch;
+  border-left: 1px solid var(--chooser-border);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.chooser-preview::-webkit-scrollbar {
+  display: none;
+}
+
+.chooser-preview-row {
+  display: grid;
+  grid-template-columns: 9ch 1fr;
+  column-gap: 2ch;
+  white-space: pre;
+}
+
+.chooser-preview-key {
+  color: var(--chooser-muted);
+}
+
+.chooser-preview-value {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--text-body);
-  color: var(--foreground);
 }
 
-.palette-sub {
-  flex: none;
-  font-size: var(--text-meta);
-  color: var(--muted-foreground);
+.chooser-preview-note {
+  margin-top: var(--chooser-gap);
+  color: var(--chooser-muted);
 }
 
-.palette-item.mono .palette-label {
-  font-family: var(--font-mono);
+/* Sotto ~90 colonne il preview sparisce e la lista usa tutta la larghezza. */
+@container chooser (max-width: 90ch) {
+  .chooser-preview {
+    display: none;
+  }
 }
 
-.palette-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--muted-foreground);
+.chooser-note {
+  color: var(--chooser-muted);
+  white-space: pre;
 }
 
-.palette-dot.running {
-  background: var(--success);
-}
-
-.palette-note {
-  padding: 14px 12px;
-  font-size: var(--text-meta);
-  color: var(--muted-foreground);
-}
-
-.palette-note.error {
+.chooser-note.error {
   color: var(--error-foreground);
 }
 
-.palette-foot {
+.chooser-hints {
   flex: none;
-  display: flex;
-  gap: 12px;
-  padding: 8px 14px 10px;
-  border-top: 1px solid var(--border);
-  font-size: var(--text-meta);
-  color: var(--muted-foreground);
+  margin-top: var(--chooser-gap);
+  color: var(--chooser-muted);
+  font-size: var(--chooser-hint-size);
+  white-space: pre;
 }
 
 /* ---------- Scrollbar ---------- */
 
-.session-list::-webkit-scrollbar,
-.palette-list::-webkit-scrollbar {
+.session-list::-webkit-scrollbar {
   width: var(--scrollbar-size);
 }
 
-.session-list::-webkit-scrollbar-thumb,
-.palette-list::-webkit-scrollbar-thumb {
+.session-list::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
   border-radius: calc(var(--scrollbar-size) / 2);
 }
 
-.session-list::-webkit-scrollbar-thumb:hover,
-.palette-list::-webkit-scrollbar-thumb:hover {
+.session-list::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
 }
 
-.session-list::-webkit-scrollbar-track,
-.palette-list::-webkit-scrollbar-track {
+.session-list::-webkit-scrollbar-track {
   background: transparent;
 }
 

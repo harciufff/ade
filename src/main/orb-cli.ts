@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { OrbMachine, OrbMachines, SpawnSpec } from '../shared/types'
+import type { MachineDetail, OrbMachine, OrbMachines, SpawnSpec } from '../shared/types'
 
 const TIMEOUT_MS = 5000
 
@@ -55,8 +55,35 @@ function describe(error: unknown): string {
   return 'OrbStack error.'
 }
 
+/** Cache del main: letta in modo sincrono dal preload prima del primo frame. */
+let cached: OrbMachines | null = null
+let inflight: Promise<OrbMachines> | null = null
+
+export function cachedMachines(): OrbMachines | null {
+  return cached
+}
+
+/** Riscalda la cache all'avvio; non blocca se una richiesta è già in corso. */
+export async function prefetchMachines(): Promise<void> {
+  if (cached) return
+  await listMachines()
+}
+
 /** `orbctl list -f json` → array di oggetti con `name`; `-q` come ripiego. */
 export async function listMachines(): Promise<OrbMachines> {
+  if (inflight) return inflight
+  inflight = readMachines()
+    .then((result) => {
+      cached = result
+      return result
+    })
+    .finally(() => {
+      inflight = null
+    })
+  return inflight
+}
+
+async function readMachines(): Promise<OrbMachines> {
   const bin = resolveBinary('orbctl')
   if (!bin) return { machines: [], error: 'OrbStack is not installed.' }
 
@@ -75,7 +102,26 @@ export async function listMachines(): Promise<OrbMachines> {
         if (typeof name !== 'string' || !MACHINE_RE.test(name)) continue
         // Lo stato c'è nelle versioni recenti di orbctl; se manca, niente puntino.
         const state = typeof record.state === 'string' ? record.state : null
-        fromJson.push({ name, state })
+        // Forma reale: image: { distro, version, arch, variant }.
+        const image =
+          typeof record.image === 'object' && record.image !== null
+            ? (record.image as Record<string, unknown>)
+            : null
+        const distro = typeof image?.distro === 'string' ? image.distro : undefined
+        const version = typeof image?.version === 'string' ? image.version : undefined
+        const arch = typeof image?.arch === 'string' ? image.arch : undefined
+        const networking =
+          typeof record.networking === 'object' && record.networking !== null
+            ? (record.networking as Record<string, unknown>)
+            : null
+        const ip = typeof networking?.ipv4 === 'string' ? networking.ipv4 : undefined
+        const config =
+          typeof record.config === 'object' && record.config !== null
+            ? (record.config as Record<string, unknown>)
+            : null
+        const user =
+          typeof config?.default_username === 'string' ? config.default_username : undefined
+        fromJson.push({ name, state, distro, version, arch, ip, user })
       }
     }
   } catch (error) {
@@ -100,6 +146,98 @@ export async function listMachines(): Promise<OrbMachines> {
   return fromJson
     ? { machines: fromJson, error: null }
     : { machines: [], error: jsonError || 'Unexpected orbctl output.' }
+}
+
+/** Dettagli extra per il pannello preview. */
+export async function machineInfo(name: unknown): Promise<MachineDetail> {
+  if (typeof name !== 'string' || !MACHINE_RE.test(name)) throw new Error('Invalid machine.')
+  const bin = resolveBinary('orbctl')
+  if (!bin) throw new Error('OrbStack is not installed.')
+
+  const detail: MachineDetail = { name }
+  // I dati della lista coprono anche le versioni di orbctl senza `info -f json`.
+  const listed = cached?.machines.find((machine) => machine.name === name)
+  if (listed) {
+    detail.state = listed.state ?? undefined
+    detail.distro = listed.distro
+    detail.version = listed.version
+    detail.arch = listed.arch
+    detail.ip = listed.ip
+    detail.user = listed.user
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(await run(bin, ['info', name, '-f', 'json']))
+    const record = Array.isArray(parsed) ? parsed[0] : parsed
+    if (typeof record === 'object' && record !== null) applyDetail(record as Record<string, unknown>, detail)
+  } catch {
+    // `info` può non supportare il JSON: resta l'output testuale.
+  }
+
+  try {
+    const text = textDetail(await run(bin, ['info', name]))
+    for (const [key, value] of Object.entries(text)) {
+      if (value && !detail[key as keyof MachineDetail]) {
+        ;(detail as unknown as Record<string, string>)[key] = value
+      }
+    }
+  } catch {
+    // Solo i campi della lista: il preview mostra quel che c'è.
+  }
+
+  return detail
+}
+
+/** Campi noti del JSON di `orbctl info`/`list`; le altre versioni li omettono. */
+function applyDetail(record: Record<string, unknown>, detail: MachineDetail): void {
+  const set = (key: keyof MachineDetail, value: unknown): void => {
+    if (typeof value === 'string' && value.trim()) detail[key] = value.trim()
+    else if (typeof value === 'number') detail[key] = String(value)
+  }
+  set('name', record.name)
+  set('state', record.state)
+  const image =
+    typeof record.image === 'object' && record.image !== null
+      ? (record.image as Record<string, unknown>)
+      : null
+  set('distro', image?.distro)
+  set('version', image?.version)
+  set('arch', image?.arch)
+  const networking =
+    typeof record.networking === 'object' && record.networking !== null
+      ? (record.networking as Record<string, unknown>)
+      : null
+  set('ip', networking?.ipv4 ?? record.ip)
+  const config =
+    typeof record.config === 'object' && record.config !== null
+      ? (record.config as Record<string, unknown>)
+      : null
+  set('user', config?.default_username ?? record.user)
+  set('cpus', record.cpus ?? record.cpu)
+  set('memory', record.memory ?? record.ram)
+  set('disk', record.disk)
+}
+
+/** `orbctl info` testuale: righe `key: value`. */
+function textDetail(output: string): Partial<MachineDetail> {
+  const detail: Partial<MachineDetail> = {}
+  for (const line of output.split('\n')) {
+    const match = /^\s*([A-Za-z][A-Za-z0-9 _-]*?)\s*:\s*(.+?)\s*$/.exec(line)
+    if (!match) continue
+    const key = match[1].toLowerCase()
+    const value = match[2]
+    if (key === 'name') detail.name = value
+    else if (key === 'state' || key === 'status') detail.state = value
+    else if (key === 'distro' || key === 'distribution') detail.distro = value
+    else if (key === 'version') detail.version = value
+    else if (key === 'arch' || key === 'architecture') detail.arch = value
+    else if (key === 'ip' || key === 'ipv4' || key === 'ip address') detail.ip = value
+    else if (key === 'user' || key === 'username' || key === 'default user') detail.user = value
+    else if (key === 'cpus' || key === 'cpu' || key === 'cores') detail.cpus = value
+    else if (key === 'memory' || key === 'ram' || key === 'memory size') detail.memory = value
+    else if (key === 'disk' || key === 'disk size' || key === 'storage') detail.disk = value
+  }
+  return detail
 }
 
 export function orbShellSpec(machine: unknown): SpawnSpec {

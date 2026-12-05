@@ -3,7 +3,7 @@ import { homedir } from 'node:os'
 import { IPC } from '../shared/ipc'
 import type { CreatedSession, CreateSessionRequest, SessionId } from '../shared/types'
 import { localShellSpec } from './env'
-import { listMachines, orbShellSpec } from './orb-cli'
+import { listMachines, machineInfo, orbShellSpec } from './orb-cli'
 import type { PtyManager } from './pty-manager'
 
 const MAX_DIMENSION = 1000
@@ -16,6 +16,7 @@ function clampDimension(value: unknown, fallback: number): number {
 
 export function registerIpcHandlers(ptys: PtyManager): void {
   ipcMain.handle(IPC.orbMachines, () => listMachines())
+  ipcMain.handle(IPC.orbMachineInfo, (_event, name: string) => machineInfo(name))
 
   ipcMain.handle(IPC.ptySpawn, (_event, request: CreateSessionRequest): CreatedSession => {
     const spec = request?.kind === 'orb' ? orbShellSpec(request.machine) : localShellSpec()

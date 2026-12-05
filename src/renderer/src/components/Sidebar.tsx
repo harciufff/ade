@@ -4,12 +4,13 @@ interface SidebarProps {
   sessions: Session[]
   activeId: string | null
   appName: string
+  draft: boolean
   onSelect(id: string): void
   onClose(id: string): void
   onCreate(): void
 }
 
-export function Sidebar({ sessions, activeId, appName, onSelect, onClose, onCreate }: SidebarProps) {
+export function Sidebar({ sessions, activeId, appName, draft, onSelect, onClose, onCreate }: SidebarProps) {
   return (
     <aside className="sidebar">
       <div className="sidebar-head">
@@ -51,6 +52,14 @@ export function Sidebar({ sessions, activeId, appName, onSelect, onClose, onCrea
             </button>
           </div>
         ))}
+
+        {draft && (
+          <div className="session selected" aria-current="true">
+            <span className="session-main">
+              <span className="session-title">new session</span>
+            </span>
+          </div>
+        )}
       </nav>
     </aside>
   )
