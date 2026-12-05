@@ -73,7 +73,7 @@ input:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 8px 0 82px; /* spazio per i traffic lights */
+  padding: 0 8px 0 92px; /* traffic lights + 24px di respiro per il brand */
   -webkit-app-region: drag;
 }
 
@@ -87,10 +87,13 @@ input:focus-visible {
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: 'Iosevka NF Hatch', var(--font-ui);
-  font-size: var(--text-sm);
+  font-size: var(--text-body); /* 14px: avvicina l'altezza delle maiuscole ai pallini */
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--foreground);
+  /* I semafori partono da y=20 con frame 14px (centro 27px); le maiuscole di
+     Iosevka hanno il centro a 25.6px: +1.4px le allinea esattamente. */
+  transform: translateY(1.4px);
 }
 
 .sidebar-label {
@@ -214,7 +217,7 @@ input:focus-visible {
   flex: 1;
   min-width: 0;
   display: flex;
-  padding: var(--panel-inset);
+  border-left: 1px solid var(--border);
   background: var(--app-chrome-background);
   -webkit-app-region: drag;
 }
@@ -233,15 +236,13 @@ input:focus-visible {
   inset: 0;
 }
 
-/* Il pannello: bordo, raggio e padding stanno qui, non sul terminale. */
+/* Pannello a filo, come la sidebar: niente bordo/raggio, solo il padding interno. */
 .pane.active {
   display: flex;
   flex-direction: column;
   padding: var(--panel-padding);
   overflow: hidden;
   background-color: var(--terminal-extend, var(--terminal-bg));
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius);
   transition: background-color 80ms linear;
 }
 
@@ -343,8 +344,6 @@ input:focus-visible {
   overflow: hidden;
   color: var(--muted-foreground);
   background: var(--terminal-bg);
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius);
 }
 
 .empty p {
