@@ -5,6 +5,7 @@ import { Sidebar } from './components/Sidebar'
 import { TerminalView } from './components/TerminalView'
 import { dispatchPty, dropPty } from './state/pty-bus'
 import { initialSessions, sessionsReducer } from './state/sessions'
+import { applyZoom, isZoomChord, zoomStepFromCode } from './terminal-zoom'
 
 export function App() {
   const [state, dispatch] = useReducer(sessionsReducer, initialSessions)
@@ -49,7 +50,10 @@ export function App() {
   }, [])
 
   const openDraft = useCallback(() => {
-    if (draft) return
+    if (draft) {
+      document.querySelector<HTMLInputElement>('.chooser-input')?.focus()
+      return
+    }
     // Il terminale sotto deve smettere di ricevere tasti mentre il chooser è aperto.
     ;(document.activeElement as HTMLElement | null)?.blur()
     setDraft(true)
@@ -105,6 +109,16 @@ export function App() {
         return
       }
       if (draft) {
+        if (isZoomChord(event)) {
+          event.preventDefault()
+          applyZoom(zoomStepFromCode(event.code))
+          return
+        }
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          cancelDraft()
+          return
+        }
         if (mod && event.code === 'KeyW') {
           event.preventDefault()
           // Col solo chooser aperto ⌘W chiude la finestra, non lascia un vuoto.

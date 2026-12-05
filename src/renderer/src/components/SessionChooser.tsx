@@ -10,6 +10,7 @@ import {
 } from 'react'
 import type { AppInfo, MachineDetail, OrbMachine, OrbMachines } from '../../../shared/types'
 import { currentFontSize } from '../terminal-font'
+import { subscribeZoom } from '../terminal-zoom'
 
 interface SessionChooserProps {
   appInfo: AppInfo | null
@@ -51,11 +52,13 @@ export function SessionChooser({ appInfo, onCreate, onDone, onCancel }: SessionC
   const [detail, setDetail] = useState<MachineDetail | null>(null)
   const [busy, setBusy] = useState(false)
   const [spawnError, setSpawnError] = useState<string | null>(null)
+  const [fontSize, setFontSize] = useState(() => currentFontSize())
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     inputRef.current?.focus()
+    return subscribeZoom(() => setFontSize(currentFontSize()))
   }, [])
 
   // Rivalida a ogni apertura; la cache module-level evita il lampo iniziale.
@@ -86,7 +89,7 @@ export function SessionChooser({ appInfo, onCreate, onDone, onCancel }: SessionC
       id: `machine:${machine.name}`,
       name: machine.name,
       image: [machine.distro, machine.version, machine.arch].filter(Boolean).join(' '),
-      state: stateLabel(machine.state),
+      state: machine.state ?? '',
       machine
     }))
     return [local, ...remote]
@@ -216,9 +219,7 @@ export function SessionChooser({ appInfo, onCreate, onDone, onCancel }: SessionC
 
     const page = Math.max(
       1,
-      Math.floor(
-        (listRef.current?.clientHeight ?? 0) / (currentFontSize() * 1.15)
-      ) - 1
+      Math.floor((listRef.current?.clientHeight ?? 0) / (fontSize * 1.15)) - 1
     )
     if (event.key === 'ArrowDown' || (withCtrl && (key === 'n' || key === 'j'))) {
       event.preventDefault()
@@ -307,8 +308,18 @@ export function SessionChooser({ appInfo, onCreate, onDone, onCancel }: SessionC
   const noMachines = machines !== null && !machines.error && machines.machines.length === 0
 
   return (
-    <section className="pane active chooser-pane" aria-label="New session">
-      <div className="chooser" style={{ fontSize: currentFontSize() }}>
+    <section
+      className="pane active chooser-pane"
+      aria-label="New session"
+      onMouseDown={(event) => {
+        // Mantiene il focus nell'input anche cliccando su preview, header o spazio vuoto.
+        if (event.target !== inputRef.current) {
+          event.preventDefault()
+          inputRef.current?.focus()
+        }
+      }}
+    >
+      <div className="chooser" style={{ fontSize }}>
         <div className="chooser-body">
           <div className="chooser-main" style={columns}>
             <div className="chooser-prompt-row">
@@ -343,7 +354,9 @@ export function SessionChooser({ appInfo, onCreate, onDone, onCancel }: SessionC
                   className="chooser-cursor"
                   style={{ left: `${caret}ch` }}
                   aria-hidden="true"
-                />
+                >
+                  {query[caret] ?? ''}
+                </span>
               </div>
               <span className="chooser-counter">
                 {results.length}/{items.length}
@@ -354,7 +367,8 @@ export function SessionChooser({ appInfo, onCreate, onDone, onCancel }: SessionC
             <div className="chooser-separator" aria-hidden="true" />
 
             <div className="chooser-row chooser-column-head" aria-hidden="true">
-              <span className="chooser-marker" />
+              <span className="chooser-pointer" />
+              <span className="chooser-mark" />
               <span>name</span>
               <span>image</span>
               <span>state</span>
@@ -386,10 +400,8 @@ export function SessionChooser({ appInfo, onCreate, onDone, onCancel }: SessionC
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => open([item])}
                   >
-                    <span className="chooser-marker">
-                      <span className="chooser-pointer">{i === index ? '❯' : ' '}</span>
-                      <span className="chooser-mark">{isMarked ? '+' : ' '}</span>{' '}
-                    </span>
+                    <span className="chooser-pointer">{i === index ? '❯' : ' '}</span>
+                    <span className="chooser-mark">{isMarked ? '+' : ' '}</span>
                     <span className="chooser-name">
                       <HighlightedName name={item.name} indices={result.indices} />
                     </span>
@@ -459,7 +471,9 @@ function Preview({
     )
   }
 
-  const stopped = item.machine ? (detail?.state ?? item.machine.state) === 'stopped' : false
+  const stopped = item.machine
+    ? (detail?.state ?? item.machine.state)?.toLowerCase() === 'stopped'
+    : false
 
   return (
     <aside className="chooser-preview">
@@ -508,11 +522,6 @@ function HighlightedName({ name, indices }: { name: string; indices: number[] })
 function stateClass(state: string | null | undefined): string {
   if (state?.toLowerCase() === 'running') return 'chooser-state running'
   return 'chooser-state'
-}
-
-function stateLabel(state: string | null): string {
-  if (!state) return ''
-  return `${state.toLowerCase() === 'running' ? '●' : '○'} ${state}`
 }
 
 /**

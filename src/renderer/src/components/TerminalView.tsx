@@ -14,8 +14,10 @@ import {
   activeTerminal,
   applyZoom,
   forgetTerminal,
+  isZoomChord,
   rememberTerminal,
-  terminalOf
+  terminalOf,
+  zoomStepFromCode
 } from '../terminal-zoom'
 
 /** I colori vivono solo in tokens.css: xterm li legge da lì. */
@@ -250,9 +252,7 @@ export function TerminalView({ session, active, canFocus, onTitle, onOrb }: Term
 function onKeyEvent(event: KeyboardEvent): boolean {
   if (isZoomChord(event)) {
     if (event.type !== 'keydown') return false
-    const zoomOut = event.code === 'Minus' || event.code === 'NumpadSubtract'
-    const reset = event.code === 'Digit0' || event.code === 'Numpad0'
-    applyZoom(reset ? 0 : zoomOut ? -1 : 1)
+    applyZoom(zoomStepFromCode(event.code))
     return false
   }
   const mod = event.metaKey && !event.ctrlKey && !event.altKey
@@ -292,12 +292,6 @@ function onKeyEvent(event: KeyboardEvent): boolean {
     return false
   }
   return true
-}
-
-const ZOOM_CODES = ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract', 'Digit0', 'Numpad0']
-
-function isZoomChord(event: KeyboardEvent): boolean {
-  return event.metaKey && !event.ctrlKey && !event.altKey && ZOOM_CODES.includes(event.code)
 }
 
 function isAppChord(event: KeyboardEvent): boolean {

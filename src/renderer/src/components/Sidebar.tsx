@@ -17,6 +17,7 @@ export function Sidebar({ sessions, activeId, appName, draft, onSelect, onClose,
         <span className="sidebar-brand">{appName}</span>
         <button
           className="icon-button"
+          onMouseDown={(event) => event.preventDefault()}
           onClick={onCreate}
           title="New session (⌘T)"
           aria-label="New session"

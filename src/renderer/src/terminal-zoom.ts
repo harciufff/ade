@@ -42,6 +42,18 @@ export function subscribeZoom(listener: () => void): () => void {
   }
 }
 
+export const ZOOM_CODES = ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract', 'Digit0', 'Numpad0']
+
+export function isZoomChord(event: KeyboardEvent): boolean {
+  return event.metaKey && !event.ctrlKey && !event.altKey && ZOOM_CODES.includes(event.code)
+}
+
+export function zoomStepFromCode(code: string): number {
+  if (code === 'Digit0' || code === 'Numpad0') return 0
+  if (code === 'Minus' || code === 'NumpadSubtract') return -1
+  return 1
+}
+
 /**
  * Zoom su *ogni* terminale: sono la stessa vista, con un carattere solo.
  * `fontSize` di xterm rifà misura della cella; poi ogni pane deve rifare il fit,

@@ -347,6 +347,10 @@ input:focus-visible {
   font-family: 'Iosevka NF Hatch', var(--font-mono);
   line-height: var(--chooser-line-height);
   color: var(--terminal-fg);
+  --chooser-top-offset: max(
+    0px,
+    calc(var(--chooser-prompt-center) - var(--panel-padding) - 0.5em * var(--chooser-line-height))
+  );
   container-type: inline-size;
   container-name: chooser;
 }
@@ -360,6 +364,8 @@ input:focus-visible {
 .chooser-main {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+  padding-top: var(--chooser-top-offset);
   display: flex;
   flex-direction: column;
 }
@@ -412,6 +418,9 @@ input:focus-visible {
   width: var(--chooser-cursor-width);
   height: calc(1em * var(--chooser-line-height));
   background: var(--terminal-cursor);
+  color: var(--terminal-cursor-accent);
+  line-height: inherit;
+  white-space: pre;
   pointer-events: none;
 }
 
@@ -433,11 +442,12 @@ input:focus-visible {
   flex: none;
   display: grid;
   grid-template-columns:
+    var(--chooser-pointer-width)
     var(--chooser-marker-width)
-    var(--chooser-name-col)
-    var(--chooser-image-col)
+    calc(var(--chooser-name-col) + 2ch)
+    calc(var(--chooser-image-col) + 2ch)
     var(--chooser-state-col);
-  column-gap: 2ch;
+  column-gap: 0;
   align-items: center;
   height: calc(1em * var(--chooser-line-height));
   white-space: pre;
@@ -447,11 +457,8 @@ input:focus-visible {
   color: var(--chooser-muted);
 }
 
-.chooser-marker {
-  color: var(--primary);
-}
-
 .chooser-pointer {
+  color: var(--primary);
   white-space: pre;
 }
 
@@ -461,6 +468,7 @@ input:focus-visible {
 
 .chooser-mark {
   color: var(--primary);
+  white-space: pre;
 }
 
 .chooser-name {
@@ -509,7 +517,7 @@ input:focus-visible {
   flex: none;
   width: var(--chooser-preview-width);
   margin-left: 2ch;
-  padding-left: 2ch;
+  padding: var(--chooser-top-offset) 0 0 2ch;
   border-left: 1px solid var(--chooser-border);
   overflow-y: auto;
   scrollbar-width: none;

@@ -88,11 +88,13 @@
   --chooser-line-height: 1.15;
   --chooser-gap: calc(1em * var(--chooser-line-height));
   --chooser-hint-size: 13px;
-  --chooser-marker-width: 3ch;
+  --chooser-pointer-width: 2ch;
+  --chooser-marker-width: 2ch;
+  --chooser-prompt-center: calc(var(--topbar-height) / 2);
   --chooser-cursor-width: 1ch;
   --chooser-preview-width: 55%;
   --chooser-border: color-mix(in srgb, var(--terminal-fg) 8%, transparent);
-  --chooser-selected: color-mix(in srgb, var(--terminal-fg) 7%, transparent);
+  --chooser-selected: color-mix(in srgb, var(--terminal-fg) 10%, transparent);
 
   /* Geometria */
   --radius: 10px;
