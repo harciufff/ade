@@ -4,7 +4,10 @@ import { IPC } from '../shared/ipc'
 import { installMenu } from './menu'
 import { registerIpcHandlers } from './ipc-handlers'
 import { PtyManager } from './pty-manager'
-import { randomAppName } from './app-name'
+
+// Nome dell'app nel menu macOS e nei percorsi utente: senza questo, in dev
+// Electron usa "Electron".
+app.setName('Hatch')
 
 let window: BrowserWindow | null = null
 
@@ -27,11 +30,14 @@ function createWindow(): void {
     minWidth: 760,
     minHeight: 480,
     show: false,
-    backgroundColor: '#161619',
+    // Unica eccezione agli hex: stesso valore di --sidebar (tokens.css), così
+    // il primo frame non lampeggia bianco. Tenere allineato a mano.
+    backgroundColor: '#0f0f0f',
     // Il terminale è la finestra: la finestra è di contenuto, non la cornice.
     useContentSize: true,
     titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 16, y: 16 },
+    // Centro dei semafori a 26px dall'alto, come la testata della sidebar.
+    trafficLightPosition: { x: 16, y: 20 },
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -58,7 +64,7 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
-  ipcMain.handle(IPC.appInfo, () => ({ name: randomAppName() }))
+  ipcMain.handle(IPC.appInfo, () => ({ name: 'HATCH' }))
   installMenu()
   registerIpcHandlers(ptys)
   createWindow()

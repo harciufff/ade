@@ -1,5 +1,6 @@
 {
-  "name": "orbade",
+  "name": "hatch",
+  "productName": "Hatch",
   "version": "0.1.0",
   "description": "Agent Development Environment for OrbStack",
   "main": "./out/main/index.js",

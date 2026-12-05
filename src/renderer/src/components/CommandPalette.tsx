@@ -11,7 +11,9 @@ type View = 'root' | 'orb'
 
 interface Item {
   label: string
-  sub: string
+  sub?: string
+  /** Stato della macchina, se orbctl lo riporta. */
+  state?: string | null
   run(): void
 }
 
@@ -24,10 +26,11 @@ export function CommandPalette({ onClose, onLocal, onOrb }: CommandPaletteProps)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     cardRef.current?.focus()
-  }, [])
+  }, [view])
 
   useEffect(() => {
     if (view !== 'orb' || machines !== null) return
@@ -58,24 +61,28 @@ export function CommandPalette({ onClose, onLocal, onOrb }: CommandPaletteProps)
     )
   }
 
+  const enterOrb = (): void => {
+    // Rifai la richiesta a ogni ingresso: le macchine possono essere cambiate.
+    setMachines(null)
+    setView('orb')
+    setIndex(0)
+  }
+
   const items: Item[] =
     view === 'root'
       ? [
-          {
-            label: 'Orbstack',
-            sub: 'Shell in a Linux VM',
-            run: () => {
-              setView('orb')
-              setIndex(0)
-            }
-          },
+          { label: 'Orbstack', sub: 'Shell in a Linux VM', run: enterOrb },
           { label: 'Local', sub: 'macOS shell', run: () => choose(onLocal) }
         ]
       : (machines?.machines ?? []).map((machine) => ({
-          label: machine,
-          sub: '',
-          run: () => choose(() => onOrb(machine))
+          label: machine.name,
+          state: machine.state,
+          run: () => choose(() => onOrb(machine.name))
         }))
+
+  useEffect(() => {
+    listRef.current?.querySelector('.palette-item.active')?.scrollIntoView({ block: 'nearest' })
+  }, [index, view])
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') {
@@ -108,6 +115,8 @@ export function CommandPalette({ onClose, onLocal, onOrb }: CommandPaletteProps)
     }
   }
 
+  const machineCount = machines?.machines.length ?? 0
+
   return (
     <div
       className="palette-backdrop"
@@ -126,26 +135,32 @@ export function CommandPalette({ onClose, onLocal, onOrb }: CommandPaletteProps)
       >
         <div className="palette-head">{view === 'orb' ? 'Orbstack' : 'New session'}</div>
 
-        <div className="palette-list">
+        <div className="palette-list" ref={listRef}>
           {view === 'orb' && machines === null && (
             <div className="palette-note">Loading machines…</div>
           )}
           {view === 'orb' && machines?.error && (
             <div className="palette-note error">{machines.error}</div>
           )}
-          {view === 'orb' && machines && !machines.error && machines.machines.length === 0 && (
+          {view === 'orb' && machines && !machines.error && machineCount === 0 && (
             <div className="palette-note">No OrbStack machines.</div>
           )}
 
           {items.map((item, i) => (
             <button
               key={item.label}
-              className={`palette-item ${i === index ? 'active' : ''}`}
+              className={`palette-item ${view === 'orb' ? 'mono' : ''} ${i === index ? 'active' : ''}`}
               onMouseEnter={() => setIndex(i)}
               onClick={item.run}
               disabled={busy}
             >
               <span className="palette-label">{item.label}</span>
+              {item.state && (
+                <span
+                  className={`palette-dot ${item.state.toLowerCase() === 'running' ? 'running' : ''}`}
+                  aria-label={item.state}
+                />
+              )}
               {item.sub && <span className="palette-sub">{item.sub}</span>}
             </button>
           ))}
@@ -154,9 +169,10 @@ export function CommandPalette({ onClose, onLocal, onOrb }: CommandPaletteProps)
         </div>
 
         <div className="palette-foot">
-          <span>↑↓ navigate</span>
-          <span>↵ open</span>
-          <span>{view === 'orb' ? '⌫ back' : 'esc close'}</span>
+          <span>↑↓ naviga</span>
+          <span>↵ apri</span>
+          {view === 'orb' && <span>⌫ indietro</span>}
+          <span>esc chiudi</span>
         </div>
       </div>
     </div>

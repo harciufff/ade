@@ -15,8 +15,8 @@ import type { Terminal } from '@xterm/xterm'
  */
 
 /**
- * Spazio extra riservato: la scrollbar è spostata nella cornice destra (vedi
- * styles.css), quindi non ruba colonne e non si riserva niente.
+ * La scrollbar è un overlay (term-scrollbar), quindi non ruba colonne e non si
+ * riserva niente.
  */
 const RESERVED_WIDTH = 0
 

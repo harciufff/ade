@@ -1,18 +1,3 @@
-:root {
-  --frame: #131417;
-  --terminal: #000000;
-  --row-hover: #1d1e22;
-  --row-active: #26272c;
-  --card-border: #26272c;
-  --text: #e9e9ec;
-  --text-mid: #a0a0a8;
-  --text-dim: #74747d;
-  --accent: #7aa2f7;
-  --green: #5fd08a;
-  --red: #f87171;
-  --yellow: #e3b341;
-}
-
 * {
   box-sizing: border-box;
 }
@@ -25,14 +10,12 @@ body,
 }
 
 body {
-  background: var(--frame);
-  color: var(--text);
-  font:
-    13px/1.45 -apple-system,
-    BlinkMacSystemFont,
-    'SF Pro Text',
-    'Segoe UI',
-    sans-serif;
+  background: var(--app-chrome-background);
+  color: var(--foreground);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  font-weight: var(--weight-normal);
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow: hidden;
@@ -43,35 +26,54 @@ button {
   color: inherit;
 }
 
-button:focus-visible {
-  outline: 1px solid var(--accent);
+button:focus-visible,
+input:focus-visible {
+  outline: 1px solid var(--focus);
   outline-offset: 1px;
 }
 
 .app {
   display: flex;
   height: 100%;
-  background: var(--frame);
+  background: var(--app-chrome-background);
 }
 
 /* ---------- Sidebar ---------- */
 
 .sidebar {
-  width: 168px;
+  position: relative;
+  width: var(--sidebar-width);
   flex: none;
   display: flex;
   flex-direction: column;
   min-height: 0;
   user-select: none;
+  background: var(--sidebar);
+}
+
+.sidebar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--grain);
+  opacity: var(--grain-opacity);
+}
+
+.sidebar > * {
+  position: relative;
+  z-index: 1;
 }
 
 .sidebar-head {
-  height: 46px;
+  height: var(--topbar-height);
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding: 0 10px 0 82px; /* spazio per i traffic lights */
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 0 82px; /* spazio per i traffic lights */
   -webkit-app-region: drag;
 }
 
@@ -79,55 +81,69 @@ button:focus-visible {
   -webkit-app-region: no-drag;
 }
 
-.sidebar-name {
+.sidebar-brand {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: 'Iosevka NF Hatch', var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--foreground);
+}
+
+.sidebar-label {
   flex: none;
-  padding: 0 12px 6px;
-  font-size: 10.5px;
-  text-align: center;
-  color: var(--text-dim);
-  letter-spacing: 0.02em;
-  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 8px 6px;
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
 }
 
 .icon-button {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--text-dim);
+  color: var(--muted-foreground);
   cursor: default;
   transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    opacity 120ms ease;
+    background-color var(--duration) ease,
+    color var(--duration) ease,
+    opacity var(--duration) ease;
 }
 
 .icon-button:hover {
-  background: var(--row-hover);
-  color: var(--text);
+  background: var(--accent-surface);
+  color: var(--foreground);
 }
-
-/* ---------- Corpo ---------- */
 
 .session-list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  /* Il frame antracite di 10px a destra conta come spazio: 15 a sinistra, 5+10 a destra. */
-  padding: 2px 5px 4px 15px;
+  padding: 0 8px 4px;
 }
 
 .session {
   position: relative;
   display: flex;
   align-items: center;
-  border-radius: 999px;
-  margin-bottom: 2px;
-  transition: background-color 120ms ease;
+  height: 28px;
+  margin-bottom: 1px;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--duration) ease;
 }
 
 .session:hover {
@@ -135,20 +151,21 @@ button:focus-visible {
 }
 
 .session.selected {
-  background: var(--row-active);
+  background: var(--row-selected);
 }
 
 .session-main {
   flex: 1;
   min-width: 0;
+  height: 100%;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 7px 24px;
+  gap: 8px;
+  padding: 0 22px 0 8px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  text-align: center;
+  text-align: left;
   cursor: default;
 }
 
@@ -158,55 +175,55 @@ button:focus-visible {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 12px;
-  text-align: center;
-  color: var(--text-mid);
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
 }
 
 .session.selected .session-title {
-  color: var(--text);
+  color: var(--foreground);
 }
 
 .machine {
   flex: none;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: #202024;
-  color: #b8c7ff;
-  font-size: 10px;
+  max-width: 64px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  color: var(--muted-foreground);
 }
 
 .session .close {
   position: absolute;
-  right: 2px;
+  right: 3px;
   top: 50%;
   transform: translateY(-50%);
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   opacity: 0;
 }
 
-.session:hover .close,
-.session.selected .close {
+.session:hover .close {
   opacity: 1;
 }
 
-/* ---------- Terminale in card ---------- */
+/* ---------- Terminale ---------- */
 
 .main {
   flex: 1;
   min-width: 0;
   display: flex;
-  /* Il margine attorno alla card resta del frame: premuto non seleziona testo. */
-  padding: 10px;
+  padding: var(--panel-inset);
+  background: var(--app-chrome-background);
   -webkit-app-region: drag;
-  user-select: none;
 }
 
 .panes {
   position: relative;
   flex: 1;
   min-height: 0;
+  background: transparent;
   -webkit-app-region: no-drag;
 }
 
@@ -216,71 +233,42 @@ button:focus-visible {
   inset: 0;
 }
 
-.panel {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--terminal);
-  border-radius: 14px;
-  overflow: hidden;
-}
-
+/* Il pannello: bordo, raggio e padding stanno qui, non sul terminale. */
 .pane.active {
   display: flex;
   flex-direction: column;
+  padding: var(--panel-padding);
   overflow: hidden;
+  background-color: var(--terminal-extend, var(--terminal-bg));
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius);
+  transition: background-color 80ms linear;
 }
 
 .terminal-host {
-  --pad-left: 16px;
-  /* Padding destro = riserva della scrollbar, così la griglia non ci finisce sotto. */
-  --pad-right: 14px;
-  --pad-top: 10px;
-  --scrollbar: 10px;
   position: relative;
   flex: 1;
   min-height: 0;
-  padding: var(--pad-top) var(--pad-right) 10px var(--pad-left);
   overflow: hidden;
   user-select: text;
+  background: transparent;
 }
 
-/* Cornice che prolunga lo sfondo del programma fuori dalla griglia. */
-.gutter {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
+/* Ogni livello dipinge: niente nero di xterm.css o trasparente sopra il nero.
+   Non colorare i `<canvas>` interni: WebglAddon aggiunge `.xterm-link-layer`
+   sopra il canvas WebGL (z-index 2), e un background opaco lo coprirebbe. */
+.terminal-host .xterm,
+.terminal-host .xterm .xterm-screen {
+  background-color: var(--terminal-extend, var(--terminal-bg));
 }
 
-.gutter > span {
-  position: absolute;
-  display: block;
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
+.terminal-host .xterm .xterm-viewport {
+  background-color: var(--terminal-extend, var(--terminal-bg)) !important;
+  scrollbar-width: none;
 }
 
-.gutter-top,
-.gutter-bottom {
-  left: 0;
-  right: 0;
-}
-
-.gutter-top {
-  top: 0;
-}
-
-.gutter-bottom {
-  bottom: 0;
-}
-
-.gutter-left {
-  left: 0;
-}
-
-.gutter-right {
-  right: 0;
+.terminal-host .xterm .xterm-viewport::-webkit-scrollbar {
+  display: none;
 }
 
 .terminal-host .xterm {
@@ -288,85 +276,58 @@ button:focus-visible {
   user-select: text;
 }
 
-/*
- * Il widget di scorrimento si estende dentro la cornice: la rotella ci arriva
- * anche sopra la scrollbar, che resta il controllo del pregresso.
- */
-.terminal-host .xterm .xterm-scrollable-element {
-  right: calc(var(--pad-right) * -1) !important;
-  z-index: 4;
+/* La scrollbar di xterm è sostituita dall'overlay (term-scrollbar). */
+.terminal-host .xterm .xterm-scrollable-element > .scrollbar {
+  display: none !important;
 }
 
-/*
- * Scrollbar di xterm: è un elemento dell'app, non del programma. Sta nella
- * cornice destra (l'area riservata, --scrollbar), è tenue ma sempre visibile e
- * trascinabile: xterm da solo la nasconde finché non scorri.
- */
-.terminal-host .xterm .xterm-scrollable-element > .scrollbar.vertical {
-  width: var(--scrollbar) !important;
-  right: 0 !important;
-  padding-right: 0;
-  /* `invisible` da xterm: opacità 0 e nessun click. Qui resta il controllo. */
-  opacity: 1 !important;
-  pointer-events: auto !important;
-}
-.terminal-host .xterm .xterm-scrollable-element > .scrollbar > .slider {
-  width: var(--scrollbar) !important;
-  border: 3px solid transparent;
-  border-radius: 6px;
-  background-clip: padding-box !important;
-}
-/* Il pulsante invisibile "giù in fondo" resta cliccabile anche senza frecce. */
-.terminal-host .xterm .xterm-scrollable-element > .scrollbar.vertical > .scra {
-  background-image: none !important;
-}
-
-/* Barra comandi: appoggiata alla cornice in basso a destra della card, sopra la viewport. */
-.shortcut-bar {
+/* Fasce esterne alla griglia (padding + pixel residui): estendono i bordi della TUI. */
+.term-extend {
   position: absolute;
-  right: calc(8px + 14px);
-  bottom: 18px;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  padding: 2px;
-  border-radius: 8px;
-  background: rgba(20, 20, 24, 0.55);
-  backdrop-filter: blur(10px);
-  user-select: none;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
 }
 
-.shortcut {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 4px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text-mid);
-  font-size: 10.5px;
-  font-variant-numeric: tabular-nums;
-  cursor: default;
+.term-extend > span {
+  position: absolute;
+  display: block;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
-.shortcut:hover {
-  background: var(--row-hover);
-  color: var(--text);
+/* Overlay Ghostty: non occupa layout, appare allo scroll e sfuma da solo. */
+.term-scrollbar {
+  position: absolute;
+  top: var(--panel-padding);
+  right: var(--terminal-scrollbar-inset);
+  bottom: var(--panel-padding);
+  z-index: 6;
+  width: var(--terminal-scrollbar-width);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
 }
 
-.shortcut-wide {
-  min-width: 22px;
+.term-scrollbar.visible {
+  opacity: 1;
 }
 
-.shortcut-sep {
-  width: 1px;
-  height: 12px;
-  margin: 0 2px;
-  background: #303036;
+.term-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  min-height: 24px;
+  border-radius: calc(var(--terminal-scrollbar-width) / 2);
+  background: var(--terminal-thumb);
+  pointer-events: auto;
+  transition: background-color 150ms ease;
+}
+
+.term-thumb:hover,
+.term-scrollbar.dragging .term-thumb {
+  background: var(--terminal-thumb-active);
 }
 
 /* ---------- Stato vuoto ---------- */
@@ -378,98 +339,138 @@ button:focus-visible {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  color: var(--text-dim);
+  gap: 12px;
   overflow: hidden;
+  color: var(--muted-foreground);
+  background: var(--terminal-bg);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius);
 }
 
 .empty p {
   margin: 0;
-  font-size: 13px;
-  color: var(--text-mid);
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
 }
 
 .button {
-  border: 0;
-  border-radius: 6px;
-  padding: 6px 14px;
-  font-size: 12.5px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   cursor: default;
   transition:
-    background-color 120ms ease,
-    color 120ms ease;
+    background-color var(--duration) ease,
+    scale var(--duration) ease;
+}
+
+.button:active {
+  scale: 0.98;
 }
 
 .button.primary {
-  background: var(--text);
-  color: #0a0a0c;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .button.primary:hover {
-  background: #ffffff;
+  background: var(--primary-hover);
 }
 
-/* ---------- Command palette (⌘T) ---------- */
+.button.primary kbd {
+  padding: 1px 4px;
+  border-radius: var(--radius-kbd);
+  background: var(--kbd-on-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- Command palette ---------- */
 
 .palette-backdrop {
   position: fixed;
   inset: 0;
   z-index: 20;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 0 20px;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(3px);
+  padding: 20vh 20px 20px;
   -webkit-app-region: no-drag;
 }
 
 .palette {
-  width: 380px;
+  width: 480px;
   max-width: calc(100vw - 40px);
   max-height: 60vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--frame);
-  border-radius: 12px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  background: var(--overlay-bg);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius);
+  box-shadow: var(--overlay-shadow);
+  -webkit-backdrop-filter: blur(var(--overlay-blur)) saturate(var(--overlay-saturate));
+  backdrop-filter: blur(var(--overlay-blur)) saturate(var(--overlay-saturate));
+  outline: none;
+  animation: palette-in var(--duration) var(--ease-out);
+}
+
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.palette:focus,
+.palette:focus-visible {
   outline: none;
 }
 
 .palette-head {
   flex: none;
   padding: 12px 14px 6px;
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-dim);
+  color: var(--muted-foreground);
 }
 
 .palette-list {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   overflow-y: auto;
-  padding: 6px;
+  padding: 4px 6px 6px;
 }
 
 .palette-item {
   width: 100%;
+  height: 36px;
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px;
+  gap: 8px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: transparent;
   text-align: left;
   cursor: default;
+  transition: background-color var(--duration) ease;
 }
 
 .palette-item.active {
-  background: var(--row-active);
+  background: var(--accent-selected);
 }
 
 .palette-item:disabled {
@@ -477,50 +478,86 @@ button:focus-visible {
 }
 
 .palette-label {
-  font-size: 12.5px;
-  color: var(--text);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--text-body);
+  color: var(--foreground);
 }
 
 .palette-sub {
-  font-size: 10.5px;
-  color: var(--text-dim);
+  flex: none;
+  font-size: var(--text-meta);
+  color: var(--muted-foreground);
+}
+
+.palette-item.mono .palette-label {
+  font-family: var(--font-mono);
+}
+
+.palette-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+
+.palette-dot.running {
+  background: var(--success);
 }
 
 .palette-note {
-  padding: 12px;
-  font-size: 11.5px;
-  text-align: center;
-  color: var(--text-dim);
+  padding: 14px 12px;
+  font-size: var(--text-meta);
+  color: var(--muted-foreground);
 }
 
 .palette-note.error {
-  color: var(--red);
-  text-align: left;
+  color: var(--error-foreground);
 }
 
 .palette-foot {
   flex: none;
   display: flex;
   gap: 12px;
-  padding: 6px 14px 10px;
-  font-size: 10.5px;
-  color: var(--text-dim);
+  padding: 8px 14px 10px;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-meta);
+  color: var(--muted-foreground);
 }
 
 /* ---------- Scrollbar ---------- */
 
-.session-list::-webkit-scrollbar {
-  width: 10px;
+.session-list::-webkit-scrollbar,
+.palette-list::-webkit-scrollbar {
+  width: var(--scrollbar-size);
 }
 
-.session-list::-webkit-scrollbar-thumb {
-  background: #2a2a30;
-  border: 3px solid transparent;
-  border-radius: 6px;
-  background-clip: padding-box;
+.session-list::-webkit-scrollbar-thumb,
+.palette-list::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: calc(var(--scrollbar-size) / 2);
 }
 
-.session-list::-webkit-scrollbar-thumb:hover {
-  background: #38383f;
-  background-clip: padding-box;
+.session-list::-webkit-scrollbar-thumb:hover,
+.palette-list::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+.session-list::-webkit-scrollbar-track,
+.palette-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

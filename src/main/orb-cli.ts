@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { OrbMachines, SpawnSpec } from '../shared/types'
+import type { OrbMachine, OrbMachines, SpawnSpec } from '../shared/types'
 
 const TIMEOUT_MS = 5000
 
@@ -16,12 +16,17 @@ function resolveBinary(name: 'orb' | 'orbctl'): string | null {
     '/opt/homebrew/bin',
     '/usr/local/bin',
     join(homedir(), '.orbstack/bin'),
-    '/Applications/OrbStack.app/Contents/MacOS/bin'
+    '/Applications/OrbStack.app/Contents/MacOS/bin',
+    join(homedir(), 'Applications/OrbStack.app/Contents/MacOS/bin')
   ]
   for (const dir of dirs) {
     if (!dir) continue
     const candidate = join(dir, name)
-    if (existsSync(candidate)) return candidate
+    try {
+      if (statSync(candidate).isFile()) return candidate
+    } catch {
+      // Non esiste o non è accessibile.
+    }
   }
   return null
 }
@@ -50,24 +55,51 @@ function describe(error: unknown): string {
   return 'OrbStack error.'
 }
 
-/** `orbctl list -f json` → array di oggetti con `name`. */
+/** `orbctl list -f json` → array di oggetti con `name`; `-q` come ripiego. */
 export async function listMachines(): Promise<OrbMachines> {
   const bin = resolveBinary('orbctl')
   if (!bin) return { machines: [], error: 'OrbStack is not installed.' }
 
+  let jsonError = ''
+  let fromJson: OrbMachine[] | null = null
   try {
     const parsed: unknown = JSON.parse(await run(bin, ['list', '-f', 'json']))
-    if (!Array.isArray(parsed)) return { machines: [], error: 'Unexpected orbctl output.' }
-    const machines: string[] = []
-    for (const item of parsed) {
-      if (typeof item !== 'object' || item === null) continue
-      const name = (item as Record<string, unknown>).name
-      if (typeof name === 'string' && MACHINE_RE.test(name)) machines.push(name)
+    if (parsed === null) {
+      fromJson = []
+    } else if (Array.isArray(parsed)) {
+      fromJson = []
+      for (const item of parsed) {
+        if (typeof item !== 'object' || item === null) continue
+        const record = item as Record<string, unknown>
+        const name = record.name
+        if (typeof name !== 'string' || !MACHINE_RE.test(name)) continue
+        // Lo stato c'è nelle versioni recenti di orbctl; se manca, niente puntino.
+        const state = typeof record.state === 'string' ? record.state : null
+        fromJson.push({ name, state })
+      }
     }
-    return { machines, error: null }
   } catch (error) {
-    return { machines: [], error: describe(error) }
+    jsonError = describe(error)
   }
+
+  if (fromJson && fromJson.length > 0) return { machines: fromJson, error: null }
+
+  // JSON assente, vuoto o con una forma inattesa: prova l'output "quiet".
+  try {
+    const quiet = (await run(bin, ['list', '-q']))
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((name) => MACHINE_RE.test(name))
+    if (quiet.length > 0) {
+      return { machines: quiet.map((name) => ({ name, state: null })), error: null }
+    }
+  } catch {
+    // Se anche `-q` fallisce, vale l'errore del JSON (più esplicito).
+  }
+
+  return fromJson
+    ? { machines: fromJson, error: null }
+    : { machines: [], error: jsonError || 'Unexpected orbctl output.' }
 }
 
 export function orbShellSpec(machine: unknown): SpawnSpec {

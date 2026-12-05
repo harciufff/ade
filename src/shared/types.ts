@@ -26,13 +26,20 @@ export interface CreatedSession {
   home: string
 }
 
-/** Nome "meme" dell'app: uno per avvio, mostrato in cima alla finestra. */
+/** Nome dell'app, mostrato in cima alla sidebar. */
 export interface AppInfo {
   name: string
 }
 
-/** Macchine Linux di OrbStack, lette da `orbctl list -f json`. */
+/** Macchina Linux di OrbStack, letta da `orbctl list -f json`. */
+export interface OrbMachine {
+  name: string
+  /** Stato riportato da orbctl (`running`, `stopped`, …), se presente. */
+  state: string | null
+}
+
+/** Macchine Linux di OrbStack. */
 export interface OrbMachines {
-  machines: string[]
+  machines: OrbMachine[]
   error: string | null
 }

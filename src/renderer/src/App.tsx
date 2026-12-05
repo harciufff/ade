@@ -7,7 +7,7 @@ import { initialSessions, sessionsReducer } from './state/sessions'
 
 export function App() {
   const [state, dispatch] = useReducer(sessionsReducer, initialSessions)
-  const [appName, setAppName] = useState('')
+  const [appName, setAppName] = useState('HATCH')
   const [paletteOpen, setPaletteOpen] = useState(false)
   const booted = useRef(false)
 
@@ -36,7 +36,7 @@ export function App() {
     dispatch({ type: 'remove', id })
   }, [])
 
-  // Il meme cambia a ogni avvio e quando si riparte da zero sessioni.
+  // Il main è la fonte del nome mostrato in cima alla sidebar.
   const prevCount = useRef(0)
   useEffect(() => {
     const count = state.sessions.length
@@ -74,7 +74,11 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.metaKey && !event.ctrlKey && !event.altKey && event.key === 't') {
+      const mod = event.metaKey && !event.ctrlKey && !event.altKey
+
+      // ⌘T: apre/chiude il launcher, anche con il focus dentro xterm
+      // (TerminalView restituisce false, così il tasto arriva fin qui).
+      if (mod && event.code === 'KeyT') {
         event.preventDefault()
         setPaletteOpen((open) => !open)
         return
@@ -89,29 +93,32 @@ export function App() {
         }
         return
       }
-      if (!event.metaKey || event.ctrlKey || event.altKey) return
-      if (event.key === 'w') {
+      if (!mod) return
+      if (event.code === 'KeyW') {
         event.preventDefault()
         if (state.activeId) closeSession(state.activeId)
         return
       }
-      if (/^[1-9]$/.test(event.key)) {
-        const target = state.sessions[Number(event.key) - 1]
+      if (/^Digit[1-9]$/.test(event.code)) {
+        const target = state.sessions[Number(event.code.slice(5)) - 1]
         if (target) {
           event.preventDefault()
           dispatch({ type: 'activate', id: target.id })
         }
+        return
+      }
+      if (event.shiftKey && (event.code === 'BracketLeft' || event.code === 'BracketRight')) {
+        event.preventDefault()
+        const count = state.sessions.length
+        if (count === 0) return
+        const current = state.sessions.findIndex((session) => session.id === state.activeId)
+        const next = (current + (event.code === 'BracketLeft' ? -1 : 1) + count) % count
+        dispatch({ type: 'activate', id: state.sessions[next].id })
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [state.sessions, state.activeId, paletteOpen, closeSession])
-
-  // Chiusa la palette, la tastiera torna al terminale attivo.
-  useEffect(() => {
-    if (paletteOpen) return
-    document.querySelector<HTMLTextAreaElement>('.pane.active .xterm-helper-textarea')?.focus()
-  }, [paletteOpen])
 
   return (
     <div className="app">
@@ -119,33 +126,38 @@ export function App() {
         sessions={state.sessions}
         activeId={state.activeId}
         appName={appName}
-        onSelect={(id) => dispatch({ type: 'activate', id })}
+        onSelect={(id) => {
+          if (id === state.activeId) {
+            document.querySelector<HTMLTextAreaElement>('.pane.active .xterm-helper-textarea')?.focus()
+          } else {
+            dispatch({ type: 'activate', id })
+          }
+        }}
         onClose={closeSession}
         onCreate={() => setPaletteOpen(true)}
       />
 
       <main className="main">
-        <div className="panel">
-          <div className="panes">
-            {state.sessions.length === 0 && (
-              <div className="empty">
-                <p>No sessions open</p>
-                <button className="button primary" onClick={() => setPaletteOpen(true)}>
-                  New session
-                </button>
-              </div>
-            )}
+        <div className="panes">
+          {state.sessions.length === 0 && (
+            <div className="empty">
+              <p>No sessions open</p>
+              <button className="button primary" onClick={() => setPaletteOpen(true)}>
+                New session
+              </button>
+            </div>
+          )}
 
-            {state.sessions.map((session) => (
-              <TerminalView
-                key={session.id}
-                session={session}
-                active={session.id === state.activeId}
-                onTitle={(title) => dispatch({ type: 'osc', id: session.id, title })}
-                onOrb={(info) => dispatch({ type: 'orb', id: session.id, info })}
-              />
-            ))}
-          </div>
+          {state.sessions.map((session) => (
+            <TerminalView
+              key={session.id}
+              session={session}
+              active={session.id === state.activeId}
+              canFocus={!paletteOpen}
+              onTitle={(title) => dispatch({ type: 'osc', id: session.id, title })}
+              onOrb={(info) => dispatch({ type: 'orb', id: session.id, info })}
+            />
+          ))}
         </div>
       </main>
 

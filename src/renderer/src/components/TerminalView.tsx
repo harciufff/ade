@@ -1,51 +1,54 @@
-import type { IDisposable } from '@xterm/xterm'
+import type { IDisposable, ITheme } from '@xterm/xterm'
 import { WebglAddon } from '@xterm/addon-webgl'
 import { Terminal } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useRef } from 'react'
 import { parseOrbOsc, type OrbInfo } from '../state/orb'
 import { subscribePty } from '../state/pty-bus'
 import type { Session } from '../state/sessions'
+import { attachExtend } from '../terminal-extend'
 import { cellSize, fitTerminal } from '../terminal-fit'
 import { currentFontSize, FONT_FAMILY, waitForFont } from '../terminal-font'
-import { attachGutter, buildPalette } from '../terminal-gutter'
+import { attachScrollbar } from '../terminal-scrollbar'
 import {
   activeTerminal,
   applyZoom,
   forgetTerminal,
   rememberTerminal,
-  subscribeZoom,
   terminalOf
 } from '../terminal-zoom'
 
-const THEME = {
-  background: '#000000',
-  foreground: '#d6d6db',
-  cursor: '#e7e7ea',
-  cursorAccent: '#000000',
-  selectionBackground: 'rgba(122, 162, 247, 0.28)',
-  scrollbarSliderBackground: 'rgba(214, 214, 219, 0.22)',
-  scrollbarSliderHoverBackground: 'rgba(214, 214, 219, 0.4)',
-  scrollbarSliderActiveBackground: 'rgba(214, 214, 219, 0.55)',
-  black: '#1b1b20',
-  red: '#e06c75',
-  green: '#98c379',
-  yellow: '#e5c07b',
-  blue: '#61afef',
-  magenta: '#c678dd',
-  cyan: '#56b6c2',
-  white: '#d6d6db',
-  brightBlack: '#5c6370',
-  brightRed: '#ef8089',
-  brightGreen: '#a9d48a',
-  brightYellow: '#f0cd8a',
-  brightBlue: '#7cb8f7',
-  brightMagenta: '#d38fe6',
-  brightCyan: '#6cc7d2',
-  brightWhite: '#f0f0f2'
+/** I colori vivono solo in tokens.css: xterm li legge da lì. */
+function terminalTheme(): ITheme {
+  const style = getComputedStyle(document.documentElement)
+  const color = (token: string): string => style.getPropertyValue(token).trim()
+  return {
+    background: color('--terminal-bg'),
+    foreground: color('--terminal-fg'),
+    cursor: color('--terminal-cursor'),
+    cursorAccent: color('--terminal-cursor-accent'),
+    selectionBackground: color('--terminal-selection'),
+    scrollbarSliderBackground: color('--terminal-scrollbar'),
+    scrollbarSliderHoverBackground: color('--terminal-scrollbar-hover'),
+    scrollbarSliderActiveBackground: color('--terminal-scrollbar-active'),
+    black: color('--terminal-black'),
+    red: color('--terminal-red'),
+    green: color('--terminal-green'),
+    yellow: color('--terminal-yellow'),
+    blue: color('--terminal-blue'),
+    magenta: color('--terminal-magenta'),
+    cyan: color('--terminal-cyan'),
+    white: color('--terminal-white'),
+    brightBlack: color('--terminal-bright-black'),
+    brightRed: color('--terminal-bright-red'),
+    brightGreen: color('--terminal-bright-green'),
+    brightYellow: color('--terminal-bright-yellow'),
+    brightBlue: color('--terminal-bright-blue'),
+    brightMagenta: color('--terminal-bright-magenta'),
+    brightCyan: color('--terminal-bright-cyan'),
+    brightWhite: color('--terminal-bright-white')
+  }
 }
-
-const PALETTE = buildPalette(THEME)
 
 /*
  * Scrollback "infinito": tremila schermate. La cella è indicizzata per riga,
@@ -59,13 +62,20 @@ const SCROLLBACK = 100_000
 interface TerminalViewProps {
   session: Session
   active: boolean
+  canFocus: boolean
   onTitle(title: string): void
   onOrb(info: OrbInfo): void
 }
 
-export function TerminalView({ session, active, onTitle, onOrb }: TerminalViewProps) {
+export function TerminalView({ session, active, canFocus, onTitle, onOrb }: TerminalViewProps) {
   const pageRef = useRef<HTMLElement>(null)
   const hostRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const extendRef = useRef<{ paint(): void } | null>(null)
+  const activeRef = useRef(active)
+  activeRef.current = active
+  const canFocusRef = useRef(canFocus)
+  canFocusRef.current = canFocus
   const onTitleRef = useRef(onTitle)
   onTitleRef.current = onTitle
   const onOrbRef = useRef(onOrb)
@@ -78,16 +88,17 @@ export function TerminalView({ session, active, onTitle, onOrb }: TerminalViewPr
 
     let teardown: (() => void) | null = null
     let cancelled = false
+    let focusFrame = 0
 
     const mount = (): (() => void) => {
       const term = new Terminal({
         fontFamily: FONT_FAMILY,
         fontSize: currentFontSize(),
-        lineHeight: 1.2,
+        lineHeight: 1.15,
         letterSpacing: 0,
         fontWeight: '400',
         fontWeightBold: '700',
-        theme: THEME,
+        theme: terminalTheme(),
         // Il cursore pieno è disegnato dal renderer, non dal font: non blinka.
         cursorBlink: false,
         cursorStyle: 'block',
@@ -98,23 +109,12 @@ export function TerminalView({ session, active, onTitle, onOrb }: TerminalViewPr
       })
       term.open(host)
       term.attachCustomKeyEventHandler(onKeyEvent)
-      // All'avvio il focus dell'App arriva prima che il terminale esista (monta
-      // dopo il font): senza questo, si scrive e non appare niente finché non
-      // si clicca. Solo il pane visibile prende il focus.
-      if (page.classList.contains('active')) term.focus()
 
       // La rotella si gestisce qui, in cattura: dentro xterm 6 il suo handler
       // legge `wheelDeltaY` (sempre 0 su Chromium) e per di più chiama
       // stopPropagation, quindi un handler normale non lo vedrebbe.
       const onWheel = (event: WheelEvent): void => handleWheel(term, event)
-      host.addEventListener('wheel', onWheel, { capture: true, passive: false })
-
-      // La cornice (padding) prende lo sfondo che il programma dipinge sul bordo.
-      const gutter = attachGutter(term, host, {
-        background: THEME.background,
-        foreground: THEME.foreground,
-        palette: PALETTE
-      })
+      page.addEventListener('wheel', onWheel, { capture: true, passive: false })
 
       let webgl: WebglAddon | null = null
       try {
@@ -130,7 +130,29 @@ export function TerminalView({ session, active, onTitle, onOrb }: TerminalViewPr
 
       rememberTerminal(page, term, () => fitIfChanged(term, host, session.id))
       fitIfChanged(term, host, session.id)
-      gutter.paint()
+
+      // All'avvio o apertura nuova sessione il terminale monta dopo waitForFont():
+      // mette il focus qui (e al frame successivo, dopo layout/chiusura palette).
+      if (activeRef.current && canFocusRef.current) {
+        term.focus()
+        focusFrame = requestAnimationFrame(() => {
+          focusFrame = 0
+          if (!cancelled && activeRef.current && canFocusRef.current) {
+            fitIfChanged(term, host, session.id)
+            term.focus()
+          }
+        })
+      }
+
+      const extend = attachExtend(page, term)
+      extendRef.current = extend
+      const track = scrollRef.current
+      const scrollbar = track ? attachScrollbar(page, track, term) : { dispose: () => {} }
+
+      // Se il font finisce di caricarsi dopo open, la cella va rimisurata.
+      void document.fonts.ready.then(() => {
+        if (!cancelled) fitIfChanged(term, host, session.id)
+      })
 
       // Prima del flush del buffer: un OSC title nel primo output non va perso.
       const listeners: IDisposable[] = []
@@ -163,19 +185,22 @@ export function TerminalView({ session, active, onTitle, onOrb }: TerminalViewPr
         timer = window.setTimeout(() => {
           if (host.clientWidth > 0 && host.clientHeight > 0) {
             fitIfChanged(term, host, session.id)
-            gutter.paint()
+            extend.paint()
           }
         }, 60)
       })
       observer.observe(host)
 
       return () => {
+        cancelAnimationFrame(focusFrame)
         window.clearTimeout(timer)
         observer.disconnect()
-        host.removeEventListener('wheel', onWheel, { capture: true })
+        page.removeEventListener('wheel', onWheel, { capture: true })
         offData()
         for (const listener of listeners) listener.dispose()
-        gutter.dispose()
+        extendRef.current = null
+        extend.dispose()
+        scrollbar.dispose()
         forgetTerminal(page)
         term.dispose()
       }
@@ -193,81 +218,26 @@ export function TerminalView({ session, active, onTitle, onOrb }: TerminalViewPr
   }, [session.id])
 
   useEffect(() => {
-    if (!active) return
+    if (!active || !canFocus) return
     const host = hostRef.current
     const term = host ? terminalOf(host) : null
     if (!term || !host) return
     const frame = requestAnimationFrame(() => {
       fitIfChanged(term, host, session.id)
-      // Cambio sessione: la tastiera va al terminale che si sta guardando.
+      extendRef.current?.paint()
+      // Cambio sessione o chiusura palette: la tastiera va al terminale attivo.
       term.focus()
     })
     return () => cancelAnimationFrame(frame)
-  }, [active, session.id])
+  }, [active, canFocus, session.id])
 
   return (
     <section ref={pageRef} className={active ? 'pane active' : 'pane'} aria-hidden={!active}>
-      <div className="terminal-host" ref={hostRef} data-session={session.id}>
-        <ShortcutBar page={pageRef} />
+      <div className="terminal-host" ref={hostRef} data-session={session.id} />
+      <div className="term-scrollbar" ref={scrollRef}>
+        <div className="term-thumb" />
       </div>
     </section>
-  )
-}
-
-/**
- * Controlli del terminale, in basso a destra della card. `onMouseDown` con
- * `preventDefault` non ruba il focus: la selezione del testo resta intatta.
- */
-function ShortcutBar({ page }: { page: React.RefObject<HTMLElement | null> }) {
-  const fontSize = useSyncExternalStore(subscribeZoom, currentFontSize)
-  const run = (action: () => void) => (event: React.MouseEvent) => {
-    // Sul `mousedown` il pane risale già dal browser: nessuna chiusura stantia.
-    event.preventDefault()
-    action()
-  }
-  return (
-    <div className="shortcut-bar" role="toolbar" aria-label="Terminal controls">
-      <ShortcutButton label="Smaller text (⌘−)" run={run(() => applyZoom(-1))}>
-        <MinusIcon />
-      </ShortcutButton>
-      <ShortcutButton label="Reset text size (⌘0)" run={run(() => applyZoom(0))} wide>
-        {fontSize}
-      </ShortcutButton>
-      <ShortcutButton label="Bigger text (⌘+)" run={run(() => applyZoom(1))}>
-        <PlusIcon />
-      </ShortcutButton>
-      <span className="shortcut-sep" />
-      <ShortcutButton
-        label="Scroll to bottom (⌘↵)"
-        run={run(() => {
-          const term = page.current ? terminalOf(page.current) : null
-          term?.scrollToBottom()
-          term?.focus()
-        })}
-      >
-        <BottomIcon />
-      </ShortcutButton>
-    </div>
-  )
-}
-
-interface ShortcutButtonProps {
-  label: string
-  wide?: boolean
-  run(event: React.MouseEvent): void
-  children: ReactNode
-}
-
-function ShortcutButton({ label, wide, run, children }: ShortcutButtonProps) {
-  return (
-    <button
-      className={wide ? 'shortcut shortcut-wide' : 'shortcut'}
-      title={label}
-      aria-label={label}
-      onMouseDown={run}
-    >
-      {children}
-    </button>
   )
 }
 
@@ -301,6 +271,9 @@ function onKeyEvent(event: KeyboardEvent): boolean {
     term.clear()
     return false
   }
+  // Scorciatoie dell'app: xterm non deve mandarle al PTY. Il keydown della
+  // finestra le esegue (⌘T launcher, ⌘W chiudi, ⌘1-9 sessione).
+  if (isAppChord(event)) return false
   // Pagine, inizio e fine della scrollback: consumate qui, il programma non le riceve.
   if (event.shiftKey && !event.altKey && (event.key === 'PageUp' || event.key === 'PageDown')) {
     event.preventDefault()
@@ -325,6 +298,13 @@ const ZOOM_CODES = ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract', 'Digit0', '
 
 function isZoomChord(event: KeyboardEvent): boolean {
   return event.metaKey && !event.ctrlKey && !event.altKey && ZOOM_CODES.includes(event.code)
+}
+
+function isAppChord(event: KeyboardEvent): boolean {
+  if (!event.metaKey || event.ctrlKey || event.altKey) return false
+  if (event.code === 'KeyT' || event.code === 'KeyW') return true
+  if (/^Digit[1-9]$/.test(event.code)) return true
+  return event.shiftKey && (event.code === 'BracketLeft' || event.code === 'BracketRight')
 }
 
 /**
@@ -370,32 +350,4 @@ function fitIfChanged(term: Terminal, host: HTMLElement, id: string): void {
   if (fitTerminal(term, host)) window.api.pty.resize(id, term.cols, term.rows)
 }
 
-function MinusIcon() {
-  return (
-    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-      <path d="M2 5h6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  )
-}
 
-function PlusIcon() {
-  return (
-    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-      <path d="M5 2v6M2 5h6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function BottomIcon() {
-  return (
-    <svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true">
-      <path
-        d="M5.5 1.5v6M2.5 4.8l3 3 3-3"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}

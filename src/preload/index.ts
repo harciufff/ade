@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { IPC } from '../shared/ipc'
-import type { OrbadeApi } from '../shared/api'
+import type { HatchApi } from '../shared/api'
 import type {
   AppInfo,
   CreatedSession,
@@ -9,7 +9,7 @@ import type {
   SessionId
 } from '../shared/types'
 
-const api: OrbadeApi = {
+const api: HatchApi = {
   app: {
     info: () => ipcRenderer.invoke(IPC.appInfo) as Promise<AppInfo>
   },

@@ -7,7 +7,7 @@ import type {
 } from './types'
 
 /** Superficie esposta al renderer da `window.api` (vedi src/preload/index.ts). */
-export interface OrbadeApi {
+export interface HatchApi {
   app: {
     info(): Promise<AppInfo>
   }

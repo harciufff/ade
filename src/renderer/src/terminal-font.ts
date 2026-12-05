@@ -1,23 +1,19 @@
 /**
  * Font del terminale e dimensione dei caratteri.
  *
- * Il font con le icone viaggia con l'app (vedi fonts.css): non serve averlo
- * installato nel sistema. Restano in coda i font di sistema come ripiego.
+ * Iosevka NF viaggia con l'app (assets/fonts + fonts.css): è la prima famiglia,
+ * così la griglia non dipende da cosa è installato nel sistema.
  */
-const BUNDLED_FONT = '"Iosevka NF Orbade"'
+const BUNDLED_FONT = '"Iosevka NF Hatch"'
 
-/** Font di ripiego per i glifi fuori dal font monospaziato (→, ✓, ❯, ●, ↻, …). */
-export const SYMBOL_FALLBACK =
-  '"Apple Symbols", "Symbols Nerd Font", "Zapf Dingbats", "Segoe UI Symbol"'
-
-export const FONT_FAMILY = `${BUNDLED_FONT}, ${SYMBOL_FALLBACK}, "Berkeley Mono", "SF Mono", "JetBrains Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace`
+export const FONT_FAMILY = `${BUNDLED_FONT}, ui-monospace, "SF Mono", Menlo, Consolas, monospace`
 
 /*
  * Scorciatoia voluta: niente comandi di zoom di Chromium sulla finestra, il
  * "⤢ caratteri" è tutto qui. Il PTY riporta sempre il proprio `fontSize` al
  * buffer condiviso a ogni resize, quindi i terminali già montati seguono.
  */
-export const FONT_SIZE = { default: 13, min: 8, max: 40, step: 1 } as const
+export const FONT_SIZE = { default: 16, min: 8, max: 40, step: 1 } as const
 
 export function clampFontSize(size: number): number {
   return Math.min(FONT_SIZE.max, Math.max(FONT_SIZE.min, Math.round(size)))

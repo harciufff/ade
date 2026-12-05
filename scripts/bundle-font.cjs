@@ -2,7 +2,7 @@
  * Genera i webfont del terminale: sottoinsieme di Iosevka Nerd Font (variante
  * Mono) in woff2, spedito dentro l'app.
  *
- * Perché: le icone Nerd Font devono vedersi appena si avvia orbade, senza che
+ * Perché: le icone Nerd Font devono vedersi appena si avvia Hatch, senza che
  * l'utente installi niente nel sistema. Il font quindi viaggia col pacchetto e
  * viene caricato via `@font-face`; qui però serve rimpicciolirlo, perché il TTF
  * originale è di ~14 MB e il sottoinsieme scende a poche centinaia di KB.

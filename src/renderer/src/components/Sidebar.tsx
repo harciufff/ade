@@ -13,6 +13,7 @@ export function Sidebar({ sessions, activeId, appName, onSelect, onClose, onCrea
   return (
     <aside className="sidebar">
       <div className="sidebar-head">
+        <span className="sidebar-brand">{appName}</span>
         <button
           className="icon-button"
           onClick={onCreate}
@@ -23,7 +24,9 @@ export function Sidebar({ sessions, activeId, appName, onSelect, onClose, onCrea
         </button>
       </div>
 
-      {appName && <div className="sidebar-name">{appName}</div>}
+      <div className="sidebar-label">
+        <span>Sessions</span>
+      </div>
 
       <nav className="session-list" aria-label="Sessions">
         {sessions.map((session) => (
@@ -34,7 +37,9 @@ export function Sidebar({ sessions, activeId, appName, onSelect, onClose, onCrea
               title={session.title}
             >
               <span className="session-title">{session.title}</span>
-              {session.machine && <span className="machine">{session.machine}</span>}
+              <span className="machine">
+                {session.machine ? `orb:${session.machine}` : 'local'}
+              </span>
             </button>
             <button
               className="icon-button close"
