@@ -5,7 +5,7 @@ import { Sidebar } from './components/Sidebar'
 import { TerminalView } from './components/TerminalView'
 import { dispatchPty, dropPty } from './state/pty-bus'
 import { initialSessions, sessionsReducer } from './state/sessions'
-import { applyZoom, isZoomChord, zoomStepFromCode } from './terminal-zoom'
+import { applyZoom, isZoomChord, zoomStep } from './terminal-zoom'
 
 export function App() {
   const [state, dispatch] = useReducer(sessionsReducer, initialSessions)
@@ -101,6 +101,16 @@ export function App() {
     const onKeyDown = (event: KeyboardEvent): void => {
       const mod = event.metaKey && !event.ctrlKey && !event.altKey
 
+      // Zoom del terminale: qui, in cattura (vedi sotto), così vale con il focus
+      // in xterm, in sidebar o nel chooser. Consumato prima del textarea di
+      // xterm, non arriva né al PTY né allo zoom di pagina di Chromium.
+      if (isZoomChord(event)) {
+        event.preventDefault()
+        event.stopPropagation()
+        applyZoom(zoomStep(event))
+        return
+      }
+
       // ⌘T apre la bozza, anche con il focus dentro xterm
       // (TerminalView restituisce false, così il tasto arriva fin qui).
       if (mod && event.code === 'KeyT') {
@@ -109,11 +119,6 @@ export function App() {
         return
       }
       if (draft) {
-        if (isZoomChord(event)) {
-          event.preventDefault()
-          applyZoom(zoomStepFromCode(event.code))
-          return
-        }
         if (mod && event.code === 'KeyW') {
           event.preventDefault()
           // Col solo chooser aperto ⌘W chiude la finestra, non lascia un vuoto.
@@ -155,8 +160,10 @@ export function App() {
         dispatch({ type: 'activate', id: state.sessions[next].id })
       }
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    // Cattura: lo zoom va preso prima del textarea di xterm, che altrimenti
+    // vedrebbe i tasti con ⌘ e li manderebbe al PTY.
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [
     state.sessions,
     state.activeId,
@@ -170,9 +177,9 @@ export function App() {
     <div className="app">
       <Sidebar
         sessions={state.sessions}
-        activeId={draft ? null : state.activeId}
+        activeId={state.activeId}
         appName={appInfo?.name ?? 'HATCH'}
-        draft={draft}
+        chooserOpen={draft}
         onSelect={(id) => {
           if (draft) {
             dispatch({ type: 'activate', id })

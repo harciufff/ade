@@ -2,24 +2,15 @@ import type { IDisposable, ITheme } from '@xterm/xterm'
 import { WebglAddon } from '@xterm/addon-webgl'
 import { Terminal } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { parseOrbOsc, type OrbInfo } from '../state/orb'
 import { subscribePty } from '../state/pty-bus'
 import type { Session } from '../state/sessions'
 import { attachExtend } from '../terminal-extend'
 import { cellSize, fitTerminal } from '../terminal-fit'
-import { currentFontSize, FONT_FAMILY, waitForFont } from '../terminal-font'
+import { FONT_SIZE, FONT_FAMILY, waitForFont } from '../terminal-font'
 import { attachScrollbar } from '../terminal-scrollbar'
-import {
-  activeTerminal,
-  applyZoom,
-  forgetTerminal,
-  isZoomChord,
-  rememberTerminal,
-  subscribeZoom,
-  terminalOf,
-  zoomStepFromCode
-} from '../terminal-zoom'
+import { activeTerminal, forgetTerminal, rememberTerminal, terminalOf } from '../terminal-zoom'
 
 /** I colori vivono solo in tokens.css: xterm li legge da lì. */
 function terminalTheme(): ITheme {
@@ -30,26 +21,27 @@ function terminalTheme(): ITheme {
     foreground: color('--terminal-fg'),
     cursor: color('--terminal-cursor'),
     cursorAccent: color('--terminal-cursor-accent'),
-    selectionBackground: color('--terminal-selection'),
+    selectionBackground: color('--terminal-selection-bg'),
+    selectionForeground: color('--terminal-selection-fg'),
     scrollbarSliderBackground: color('--terminal-scrollbar'),
     scrollbarSliderHoverBackground: color('--terminal-scrollbar-hover'),
     scrollbarSliderActiveBackground: color('--terminal-scrollbar-active'),
-    black: color('--terminal-black'),
-    red: color('--terminal-red'),
-    green: color('--terminal-green'),
-    yellow: color('--terminal-yellow'),
-    blue: color('--terminal-blue'),
-    magenta: color('--terminal-magenta'),
-    cyan: color('--terminal-cyan'),
-    white: color('--terminal-white'),
-    brightBlack: color('--terminal-bright-black'),
-    brightRed: color('--terminal-bright-red'),
-    brightGreen: color('--terminal-bright-green'),
-    brightYellow: color('--terminal-bright-yellow'),
-    brightBlue: color('--terminal-bright-blue'),
-    brightMagenta: color('--terminal-bright-magenta'),
-    brightCyan: color('--terminal-bright-cyan'),
-    brightWhite: color('--terminal-bright-white')
+    black: color('--ansi-0'),
+    red: color('--ansi-1'),
+    green: color('--ansi-2'),
+    yellow: color('--ansi-3'),
+    blue: color('--ansi-4'),
+    magenta: color('--ansi-5'),
+    cyan: color('--ansi-6'),
+    white: color('--ansi-7'),
+    brightBlack: color('--ansi-8'),
+    brightRed: color('--ansi-9'),
+    brightGreen: color('--ansi-10'),
+    brightYellow: color('--ansi-11'),
+    brightBlue: color('--ansi-12'),
+    brightMagenta: color('--ansi-13'),
+    brightCyan: color('--ansi-14'),
+    brightWhite: color('--ansi-15')
   }
 }
 
@@ -83,18 +75,15 @@ export function TerminalView({ session, active, canFocus, onTitle, onOrb }: Term
   onTitleRef.current = onTitle
   const onOrbRef = useRef(onOrb)
   onOrbRef.current = onOrb
-  const [fontSize, setFontSize] = useState(() => currentFontSize())
 
-  useEffect(() => subscribeZoom(() => setFontSize(currentFontSize())), [])
-
-  // La cornice misura in `em`: dopo lo zoom il fit va rifatto prima del paint,
-  // altrimenti la griglia resta dimensionata sul padding vecchio.
+  // La cornice misura in `em`: dopo un cambio di dimensione il fit va rifatto
+  // prima del paint, altrimenti la griglia resta dimensionata sul padding vecchio.
   useLayoutEffect(() => {
     const host = hostRef.current
     const page = pageRef.current
     const term = page ? terminalOf(page) : null
     if (host && term) fitIfChanged(term, host, session.id)
-  }, [fontSize, session.id])
+  }, [session.id])
 
   useEffect(() => {
     const host = hostRef.current
@@ -108,7 +97,7 @@ export function TerminalView({ session, active, canFocus, onTitle, onOrb }: Term
     const mount = (): (() => void) => {
       const term = new Terminal({
         fontFamily: FONT_FAMILY,
-        fontSize: currentFontSize(),
+        fontSize: FONT_SIZE.default,
         lineHeight: 1.15,
         letterSpacing: 0,
         fontWeight: '400',
@@ -248,7 +237,7 @@ export function TerminalView({ session, active, canFocus, onTitle, onOrb }: Term
 
   return (
     <section ref={pageRef} className={active ? 'pane active' : 'pane'} aria-hidden={!active}>
-      <div className="terminal-host" ref={hostRef} data-session={session.id} style={{ fontSize }} />
+      <div className="terminal-host" ref={hostRef} data-session={session.id} />
       <div className="term-scrollbar" ref={scrollRef}>
         <div className="term-thumb" />
       </div>
@@ -259,15 +248,10 @@ export function TerminalView({ session, active, canFocus, onTitle, onOrb }: Term
 /**
  * `false` consuma il tasto (xterm non lo manda al PTY); `true` lo lascia a xterm.
  *
- * Lo zoom non si ferma al keydown: il keyup di ⌘+ arriva con `shiftKey`,
- * perché "+" è Shift+"=", e il PTY riceverebbe un "=" spurio.
+ * Lo zoom non passa di qui: App lo intercetta in cattura su window, prima del
+ * textarea, così funziona anche quando il focus non è nel terminale.
  */
 function onKeyEvent(event: KeyboardEvent): boolean {
-  if (isZoomChord(event)) {
-    if (event.type !== 'keydown') return false
-    applyZoom(zoomStepFromCode(event.code))
-    return false
-  }
   const mod = event.metaKey && !event.ctrlKey && !event.altKey
 
   if (event.type !== 'keydown') return true
@@ -315,7 +299,15 @@ function isAppChord(event: KeyboardEvent): boolean {
 }
 
 /**
- * Rotella: ⌘ (o ctrl, cioè il pinch) fa lo zoom; altrimenti si scorre qui.
+ * Rotella: solo scorrimento, mai zoom.
+ *
+ * Da qui lo zoom è stato tolto del tutto. Su macOS il pinch del trackpad arriva
+ * come un wheel con ctrlKey, e lo scroll inerziale continua per circa un secondo
+ * dopo che le dita si sono alzate: se in quel momento si preme ⌘, i wheel
+ * residui hanno metaKey e diventavano passi di zoom, cioè il carattere cambiava
+ * da solo. Ora ctrl (pinch sintetizzato o ctrl+scroll) si consuma e basta — né
+ * zoom né scroll — e ⌘+scroll scorre normalmente. Il corpo del carattere si
+ * cambia solo con ⌘+/⌘−/⌘0 in keydown (App.tsx).
  *
  * Lo scorrimento di xterm 6 non funziona dentro Electron: legge il legacy
  * `wheelDeltaY`, che Chromium riporta sempre 0 su un WheelEvent, quindi calcola
@@ -327,10 +319,10 @@ function isAppChord(event: KeyboardEvent): boolean {
 const wheelRemainder = new WeakMap<Terminal, number>()
 
 function handleWheel(term: Terminal, event: WheelEvent): void {
-  if (event.ctrlKey || event.metaKey) {
+  // Pinch del trackpad (o ctrl+scroll): si blocca qui, senza zoom né scroll.
+  if (event.ctrlKey) {
     event.preventDefault()
     event.stopPropagation()
-    applyZoom(event.deltaY < 0 ? 1 : -1)
     return
   }
   if (

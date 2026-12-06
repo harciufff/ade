@@ -9,8 +9,7 @@ import {
   type ReactNode
 } from 'react'
 import type { AppInfo, MachineDetail, OrbMachine, OrbMachines } from '../../../shared/types'
-import { currentFontSize } from '../terminal-font'
-import { subscribeZoom } from '../terminal-zoom'
+import { FONT_SIZE } from '../terminal-font'
 
 interface SessionChooserProps {
   appInfo: AppInfo | null
@@ -52,13 +51,11 @@ export function SessionChooser({ appInfo, onCreate, onDone, onCancel }: SessionC
   const [detail, setDetail] = useState<MachineDetail | null>(null)
   const [busy, setBusy] = useState(false)
   const [spawnError, setSpawnError] = useState<string | null>(null)
-  const [fontSize, setFontSize] = useState(() => currentFontSize())
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     inputRef.current?.focus()
-    return subscribeZoom(() => setFontSize(currentFontSize()))
   }, [])
 
   // Rivalida a ogni apertura; la cache module-level evita il lampo iniziale.
@@ -217,9 +214,10 @@ export function SessionChooser({ appInfo, onCreate, onDone, onCancel }: SessionC
       return
     }
 
+    // Il chooser usa sempre il corpo di default: lo zoom è della sessione.
     const page = Math.max(
       1,
-      Math.floor((listRef.current?.clientHeight ?? 0) / (fontSize * 1.15)) - 1
+      Math.floor((listRef.current?.clientHeight ?? 0) / (FONT_SIZE.default * 1.15)) - 1
     )
     if (event.key === 'ArrowDown' || (withCtrl && (key === 'n' || key === 'j'))) {
       event.preventDefault()
@@ -319,7 +317,7 @@ export function SessionChooser({ appInfo, onCreate, onDone, onCancel }: SessionC
         }
       }}
     >
-      <div className="chooser" style={{ fontSize }}>
+      <div className="chooser" style={{ fontSize: FONT_SIZE.default }}>
         <div className="chooser-body">
           <div className="chooser-main" style={columns}>
             <div className="chooser-prompt-row">

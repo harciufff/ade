@@ -2,8 +2,13 @@ import type { IBufferCell, ITheme, Terminal } from '@xterm/xterm'
 
 /**
  * "Extend" come Ghostty: la cornice attorno alla griglia (padding del pannello +
- * eventuali pixel residui a destra/basso) continua il colore delle celle sui
- * quattro bordi, così nvim/opencode/htop non mostrano strisce nere ai lati.
+ * eventuali pixel residui) continua il colore delle celle sui bordi, così
+ * nvim/opencode/htop non mostrano strisce nere ai lati.
+ *
+ * Il bordo inferiore resta fuori: l'ultima riga è quasi sempre una statusline a
+ * blocchi (nvim, tmux, opencode), e riportarne i colori nel padding la faceva
+ * sembrare alta il doppio, con le fasce che "colavano" verso il basso. Sotto la
+ * griglia resta il fondo del pannello, già campionato al centro a sinistra.
  */
 
 const PALETTE_KEYS = [
@@ -28,6 +33,8 @@ const PALETTE_KEYS = [
 const CUBE = [0, 95, 135, 175, 215, 255]
 const SIDES = ['top', 'bottom', 'left', 'right'] as const
 type Side = (typeof SIDES)[number]
+/** Bordi che continuano le celle; il basso no (vedi commento in testa). */
+const EXTENDED_SIDES = ['top', 'left', 'right'] as const
 
 function hex(value: number): string {
   return `#${value.toString(16).padStart(6, '0')}`
@@ -124,7 +131,12 @@ export function attachExtend(
   panel: HTMLElement,
   term: Terminal
 ): { paint(): void; dispose(): void } {
-  const fallback = getComputedStyle(panel).getPropertyValue('--terminal-bg').trim() || '#0a0a0a'
+  // Nessun colore letterale qui: se il token non è leggibile si ricade sullo
+  // sfondo già risolto del tema xterm.
+  const fallback =
+    getComputedStyle(panel).getPropertyValue('--terminal-bg').trim() ||
+    term.options.theme?.background ||
+    'transparent'
   const layer = document.createElement('div')
   layer.className = 'term-extend'
   layer.setAttribute('aria-hidden', 'true')
@@ -173,7 +185,7 @@ export function attachExtend(
     const cellWidth = screenRect.width / Math.max(1, term.cols)
     const cellHeight = screenRect.height / Math.max(1, term.rows)
 
-    for (const side of SIDES) {
+    for (const side of EXTENDED_SIDES) {
       const gap = gaps[side]
       let css = ''
       if (gap > 0) {
@@ -188,8 +200,6 @@ export function attachExtend(
         const bg = fill.startsWith('linear-gradient') ? `background-image:${fill};` : `background-color:${fill};`
         if (side === 'top') {
           css = `top:0;left:0;right:0;height:${gap.toFixed(2)}px;${bg}`
-        } else if (side === 'bottom') {
-          css = `bottom:0;left:0;right:0;height:${gap.toFixed(2)}px;${bg}`
         } else {
           const anchor = side === 'left' ? 'left:0' : 'right:0'
           css = `${anchor};top:${gaps.top.toFixed(2)}px;height:${screenRect.height.toFixed(2)}px;width:${gap.toFixed(2)}px;${bg}`

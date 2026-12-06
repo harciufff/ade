@@ -1,18 +1,19 @@
 /**
- * Genera i webfont del terminale: sottoinsieme di Iosevka Nerd Font (variante
- * Mono) in woff2, spedito dentro l'app.
+ * Genera i webfont dell'app in woff2, spediti dentro il pacchetto.
  *
- * Perché: le icone Nerd Font devono vedersi appena si avvia Hatch, senza che
- * l'utente installi niente nel sistema. Il font quindi viaggia col pacchetto e
- * viene caricato via `@font-face`; qui però serve rimpicciolirlo, perché il TTF
- * originale è di ~14 MB e il sottoinsieme scende a poche centinaia di KB.
+ * Perché: interfaccia e terminale usano JetBrains Mono NF (anche per le icone
+ * Nerd Font), il wordmark HATCH usa Iosevka NF. Nessuno dei due deve essere
+ * installato dall'utente; il font viaggia col pacchetto e viene caricato via
+ * `@font-face`. Qui però serve rimpicciolirlo: i TTF completi sono di diversi
+ * MB, il sottoinsieme scende a poche centinaia di KB.
  *
  * Uso:
  *   node scripts/bundle-font.cjs [cartella-dei-ttf]
  * Default: ~/Library/Fonts (macOS) e /usr/share/fonts (Linux).
  *
- * Licenza: Iosevka è SIL OFL 1.1, la ridistribuzione dentro un'app è permessa
- * tenendo la licenza accanto al font (vedi OFL.txt nella cartella di output).
+ * Licenza: entrambe le famiglie sono SIL OFL 1.1, la ridistribuzione dentro
+ * un'app è permessa tenendo la licenza accanto al font (vedi iosevka-OFL.txt e
+ * jetbrains-mono-OFL.txt nella cartella di output).
  */
 const fs = require('node:fs')
 const os = require('node:os')
@@ -48,7 +49,9 @@ const CHARSET = RANGES.map(([from, to]) => {
 }).join('')
 
 const FACES = [
-  { source: 'IosevkaNerdFontMono-Regular.ttf', target: 'iosevka-nf-regular.woff2' },
+  { source: 'JetBrainsMonoNerdFontMono-Regular.ttf', target: 'jetbrains-mono-nf-regular.woff2' },
+  { source: 'JetBrainsMonoNerdFontMono-Bold.ttf', target: 'jetbrains-mono-nf-bold.woff2' },
+  // Iosevka serve solo al wordmark, che è bold: il peso 400 non viene spedito.
   { source: 'IosevkaNerdFontMono-Bold.ttf', target: 'iosevka-nf-bold.woff2' }
 ]
 
@@ -68,7 +71,7 @@ const dir = sourceDirs().find((candidate) =>
 )
 if (!dir) {
   console.error(
-    `Iosevka Nerd Font (variante Mono) non trovata. Passa la cartella che la contiene.\n` +
+    `JetBrains Mono NF e Iosevka NF (variante Mono) non trovate. Passa la cartella che le contiene.\n` +
       `Cercata in: ${sourceDirs().join(', ')}`
   )
   process.exit(1)
@@ -87,10 +90,12 @@ void (async () => {
     )
   }
 
-  // La licenza OFL.txt della cartella è già versionata: qui ricordiamo solo di
-  // tenerla aggiornata se cambia il font di partenza.
-  if (!fs.existsSync(path.join(OUT_DIR, 'OFL.txt'))) {
-    console.warn('attenzione: manca OFL.txt accanto ai font')
+  // Le licenze sono già versionate: qui ricordiamo solo di tenerle aggiornate
+  // se cambia il font di partenza.
+  for (const license of ['iosevka-OFL.txt', 'jetbrains-mono-OFL.txt']) {
+    if (!fs.existsSync(path.join(OUT_DIR, license))) {
+      console.warn(`attenzione: manca ${license} accanto ai font`)
+    }
   }
   console.log('fatto')
 })()

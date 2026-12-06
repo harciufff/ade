@@ -7,9 +7,12 @@ dist/
 .env
 .env.*
 .tmp-*
+# Stato locale dell'agente (per macchina)
+/.freebuff/
 # Mockup/design non pubblici (immagini alla radice)
 /*.png
 # Docs interni (non pubblici per ora)
 AGENTS.md
 ARCHITECTURE.md
 PLAN.md
+*.tsbuildinfo

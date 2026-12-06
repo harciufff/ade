@@ -1,89 +1,82 @@
 /*
- * Unica fonte dei valori visivi. Dark è il default.
- * Il blocco light è scaffolding: stesse variabili, valori da rifinire.
- * Nessun componente deve contenere colori letterali: solo var(--…).
+ * Unica fonte dei valori visivi. Tema: "Charcoal Atelier" (scuro, accento
+ * terracotta). Nessun componente deve contenere colori letterali: solo var(--…).
+ * Lo stesso vale per il tema di xterm, che legge questi token a runtime.
  */
 :root {
   color-scheme: dark;
 
-  /* Superfici */
-  --background: #0a0a0a;
-  --foreground: #f5f5f5;
-  --surface: color-mix(in oklab, var(--background) 97%, white);
-  /* = #0a0a0a al 97% + bianco 3% in oklab. Literal perché main/index.ts deve
-     usare lo stesso valore come backgroundColor della finestra. */
-  --sidebar: #0f0f0f;
-  --card: color-mix(in oklab, var(--background) 97%, white);
-  --popover: color-mix(in oklab, var(--background) 97%, white);
+  /* Palette ANSI 0-15: l'unica tavolozza dell'app. Il terminale la usa così
+     com'è; l'interfaccia ne deriva i neutri (15) e gli stati (2, 3, 4, 9). */
+  --ansi-0: #222222;
+  --ansi-1: #d96a4d;
+  --ansi-2: #9aab84;
+  --ansi-3: #cfae7a;
+  --ansi-4: #8aa0b4;
+  --ansi-5: #b193a8;
+  --ansi-6: #8fafa8;
+  --ansi-7: #b5b1ab;
+  --ansi-8: #5f5c58;
+  --ansi-9: #e8886e;
+  --ansi-10: #b3c39d;
+  --ansi-11: #e0c493;
+  --ansi-12: #a4b9cc;
+  --ansi-13: #c8adc0;
+  --ansi-14: #a8c7c0;
+  --ansi-15: #efece7;
+
+  /* Terminale: colori pieni, xterm non risolve color-mix né var(). */
+  --terminal-bg: #161616;
+  --terminal-fg: #d6d2cc;
+  --terminal-cursor: #e05d3a;
+  --terminal-cursor-accent: #161616;
+  --terminal-selection-bg: #3a3835;
+  --terminal-selection-fg: #efece7;
+  /* Scrollbar del terminale: il foreground con l'alfa, mai bianco puro. */
+  --terminal-scrollbar: rgba(214, 210, 204, 0.1);
+  --terminal-scrollbar-hover: rgba(214, 210, 204, 0.16);
+  --terminal-scrollbar-active: rgba(214, 210, 204, 0.22);
+  /* Overlay custom del terminale (più chiaro dello sfondo). */
+  --terminal-thumb: rgba(214, 210, 204, 0.28);
+  --terminal-thumb-active: rgba(214, 210, 204, 0.4);
+
+  /* Superfici: la sidebar sta ~7 livelli sopra il terminale.
+     mix(bg 97%, ansi-15 3%) ≈ #1d1d1c */
+  --background: var(--terminal-bg);
+  --sidebar: color-mix(in srgb, var(--background) 97%, var(--ansi-15));
   /* Chrome della finestra: tutto ciò che non è pannello terminale. */
   --app-chrome-background: var(--sidebar);
 
-  /* Testo secondario: neutral-500 schiarito del 10% */
-  --muted-foreground: color-mix(in oklab, #737373 90%, white);
+  /* Testo */
+  --foreground: var(--terminal-fg);
+  --foreground-strong: var(--ansi-15);
+  /* 55% darebbe 4,42:1 sul terminale e 4,16:1 sulla sidebar: 60% porta a
+     5,05:1 e 4,74:1, sopra la soglia AA anche per il testo piccolo. */
+  --muted: color-mix(in srgb, var(--foreground) 60%, var(--background));
+  --muted-foreground: var(--muted);
 
-  /* Bordi e riempimenti neutri */
-  --border: color-mix(in srgb, white 6%, transparent);
-  --border-input: color-mix(in srgb, white 8%, transparent);
-  --muted: color-mix(in srgb, white 3%, transparent);
-  --secondary: color-mix(in srgb, white 3%, transparent);
-  --accent-surface: color-mix(in srgb, white 4%, transparent);
+  /* Bordi e riempimenti: sempre il foreground, mai bianco o nero fissi. */
+  --border: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --accent-surface: color-mix(in srgb, var(--foreground) 4%, transparent);
+  --accent-pressed: color-mix(in srgb, var(--foreground) 10%, transparent);
 
-  /* Righe */
-  --row-hover: color-mix(in srgb, var(--foreground) 8%, transparent);
-  --row-active: color-mix(in srgb, var(--foreground) 11%, transparent);
-  --row-selected: color-mix(in srgb, var(--foreground) 7%, transparent);
+  /* Righe della sidebar */
+  --row-hover: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --row-selected: color-mix(in srgb, var(--foreground) 10%, transparent);
 
-  /* Unico accento */
-  --primary: oklch(0.571 0.21 264);
-  --primary-hover: color-mix(in oklab, var(--primary) 88%, var(--background));
-  --primary-foreground: #ffffff;
-  --focus: var(--primary);
+  /* Unico accento. Mai come riempimento ampio, mai su righe intere. */
+  --accent: #e05d3a;
+  --focus: var(--accent);
 
-  /* Stati */
-  --error: #ef4444;
-  --error-foreground: #f87171;
-  --error-surface: color-mix(in srgb, var(--error) 16%, transparent);
-  --success: #10b981;
-  --success-foreground: #34d399;
-  --success-surface: color-mix(in srgb, var(--success) 16%, transparent);
-  --warning: #f59e0b;
-  --warning-foreground: #fbbf24;
-  --warning-surface: color-mix(in srgb, var(--warning) 16%, transparent);
-  --info: #3b82f6;
-  --info-foreground: #60a5fa;
-  --info-surface: color-mix(in srgb, var(--info) 16%, transparent);
-
-  /* Terminale: colori pieni, xterm non risolve color-mix */
-  --terminal-bg: #0a0a0a;
-  --terminal-fg: #f5f5f5;
-  --terminal-cursor: #b4cbff;
-  --terminal-cursor-accent: #0a0a0a;
-  --terminal-selection: rgba(180, 203, 255, 0.25);
-  --terminal-scrollbar: rgba(255, 255, 255, 0.08);
-  --terminal-scrollbar-hover: rgba(255, 255, 255, 0.12);
-  --terminal-scrollbar-active: rgba(255, 255, 255, 0.16);
-  /* Overlay custom del terminale (più chiaro dello sfondo). */
-  --terminal-thumb: rgba(255, 255, 255, 0.28);
-  --terminal-thumb-active: rgba(255, 255, 255, 0.4);
-  --terminal-black: #1b1b20;
-  --terminal-red: #e06c75;
-  --terminal-green: #98c379;
-  --terminal-yellow: #e5c07b;
-  --terminal-blue: #61afef;
-  --terminal-magenta: #c678dd;
-  --terminal-cyan: #56b6c2;
-  --terminal-white: #d4d4d4;
-  --terminal-bright-black: #5c6370;
-  --terminal-bright-red: #ef8089;
-  --terminal-bright-green: #a9d48a;
-  --terminal-bright-yellow: #f0cd8a;
-  --terminal-bright-blue: #7cb8f7;
-  --terminal-bright-magenta: #d38fe6;
-  --terminal-bright-cyan: #6cc7d2;
-  --terminal-bright-white: #f5f5f5;
+  /* Stati: un ANSI ciascuno, sempre accompagnati da una parola ("error:"). */
+  --success: var(--ansi-2);
+  --warning: var(--ansi-3);
+  --info: var(--ansi-4);
+  --error: var(--ansi-9);
+  --error-foreground: var(--ansi-9);
 
   /* Chooser in-panel: stessa griglia e stessi colori del terminale */
-  --chooser-muted: var(--terminal-bright-black);
+  --chooser-muted: var(--muted);
   --chooser-name: color-mix(in srgb, var(--terminal-fg) 70%, transparent);
   --chooser-line-height: var(--first-line-height);
   --chooser-gap: calc(1em * var(--chooser-line-height));
@@ -92,8 +85,8 @@
   --chooser-marker-width: 2ch;
   --chooser-cursor-width: 1ch;
   --chooser-preview-width: 55%;
-  --chooser-border: color-mix(in srgb, var(--terminal-fg) 8%, transparent);
-  --chooser-selected: color-mix(in srgb, var(--terminal-fg) 10%, transparent);
+  --chooser-border: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --chooser-selected: color-mix(in srgb, var(--foreground) 8%, transparent);
 
   /* Prima riga del pannello (prompt del chooser, prima riga del terminale):
      asse del contenuto, unico punto di verità per chooser e terminale. */
@@ -110,7 +103,10 @@
   /* Geometria */
   --radius: 10px;
   --radius-sm: 6px;
-  --topbar-height: 52px;
+  /* Testata simmetrica sull'asse della prima riga: centro a 34px, come i
+     semafori (trafficLightPosition in main/index.ts, tenuto allineato a mano)
+     e come wordmark e "+". */
+  --topbar-height: calc(var(--first-line-center) * 2);
   --tab-height: 32px;
   --sidebar-width: 224px;
   --gutter: 12px;
@@ -118,12 +114,14 @@
   --scrollbar-size: 6px;
   --terminal-scrollbar-width: 6px;
   --terminal-scrollbar-inset: 3px;
-  --scrollbar-thumb: color-mix(in srgb, white 8%, transparent);
-  --scrollbar-thumb-hover: color-mix(in srgb, white 12%, transparent);
+  --scrollbar-thumb: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--foreground) 12%, transparent);
 
-  /* Tipografia */
-  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* Tipografia: un solo font per interfaccia e terminale, spedito con l'app.
+     Iosevka resta solo per il wordmark HATCH. */
+  --font-ui: 'JetBrains Mono NF Hatch', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-mono: var(--font-ui);
+  --font-brand: 'Iosevka NF Hatch', var(--font-ui);
   --text-body: 14px;
   --text-sm: 12px;
   --text-meta: 11px;
@@ -138,55 +136,4 @@
   /* Grana del chrome, non overlay a schermo intero */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain-opacity: 0.035;
-}
-
-/* Scaffolding: non ancora collegato a un selettore di tema. */
-:root[data-theme='light'] {
-  color-scheme: light;
-
-  --background: oklch(0.992 0 0);
-  --foreground: #27272a; /* zinc-800 */
-  --surface: #ffffff;
-  --sidebar: #fafafa; /* zinc-50 */
-  --card: #ffffff;
-  --popover: #ffffff;
-
-  --muted-foreground: #71717a; /* zinc-500 */
-
-  --border: #e4e4e7; /* zinc-200 */
-  --border-input: #d4d4d8; /* zinc-300 */
-  --muted: color-mix(in srgb, var(--foreground) 3%, transparent);
-  --secondary: color-mix(in srgb, var(--foreground) 3%, transparent);
-  --accent-surface: color-mix(in srgb, var(--foreground) 4%, transparent);
-
-  --row-hover: color-mix(in srgb, var(--foreground) 6%, transparent);
-  --row-active: color-mix(in srgb, var(--foreground) 10%, transparent);
-  --row-selected: color-mix(in srgb, var(--foreground) 6%, transparent);
-
-  --primary: oklch(0.488 0.217 264);
-  --primary-hover: color-mix(in oklab, var(--primary) 88%, white);
-  --primary-foreground: #ffffff;
-
-  --error-foreground: #b91c1c; /* red-700 */
-  --success-foreground: #047857; /* emerald-700 */
-  --warning-foreground: #b45309; /* amber-700 */
-  --info-foreground: #1d4ed8; /* blue-700 */
-  --error-surface: color-mix(in srgb, var(--error) 8%, transparent);
-  --success-surface: color-mix(in srgb, var(--success) 8%, transparent);
-  --warning-surface: color-mix(in srgb, var(--warning) 8%, transparent);
-  --info-surface: color-mix(in srgb, var(--info) 8%, transparent);
-
-  --terminal-bg: oklch(0.992 0 0);
-  --terminal-fg: #27272a;
-  --terminal-cursor: #27272a;
-  --terminal-cursor-accent: #ffffff;
-  --terminal-selection: rgba(39, 39, 42, 0.15);
-  --terminal-scrollbar: rgba(0, 0, 0, 0.08);
-  --terminal-scrollbar-hover: rgba(0, 0, 0, 0.12);
-  --terminal-scrollbar-active: rgba(0, 0, 0, 0.16);
-  --terminal-thumb: rgba(0, 0, 0, 0.28);
-  --terminal-thumb-active: rgba(0, 0, 0, 0.4);
-
-  --scrollbar-thumb: color-mix(in srgb, var(--foreground) 8%, transparent);
-  --scrollbar-thumb-hover: color-mix(in srgb, var(--foreground) 12%, transparent);
 }

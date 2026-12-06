@@ -1,32 +1,29 @@
 /**
- * Font del terminale e dimensione dei caratteri.
+ * Font del terminale e limiti del corpo del carattere.
  *
- * Iosevka NF viaggia con l'app (assets/fonts + fonts.css): è la prima famiglia,
- * così la griglia non dipende da cosa è installato nel sistema.
+ * JetBrains Mono NF viaggia con l'app (assets/fonts + fonts.css): è la prima
+ * famiglia, così la griglia e le icone non dipendono dal sistema. È lo stesso
+ * font dell'interfaccia; Iosevka resta solo nel wordmark.
  */
-const BUNDLED_FONT = '"Iosevka NF Hatch"'
+const BUNDLED_FONT = '"JetBrains Mono NF Hatch"'
 
 export const FONT_FAMILY = `${BUNDLED_FONT}, ui-monospace, "SF Mono", Menlo, Consolas, monospace`
 
 /*
- * Scorciatoia voluta: niente comandi di zoom di Chromium sulla finestra, il
- * "⤢ caratteri" è tutto qui. Il PTY riporta sempre il proprio `fontSize` al
- * buffer condiviso a ogni resize, quindi i terminali già montati seguono.
+ * Lo zoom è per sessione: la dimensione vive in `term.options.fontSize` del
+ * singolo terminale, non in un numero condiviso. Qui restano solo il default
+ * (ogni sessione e il chooser partono da qui, niente è salvato al riavvio) e i
+ * limiti. Scorciatoia voluta: nessun comando di zoom di Chromium, la finestra
+ * non viene mai riscalata.
+ *
+ * 14px: JetBrains Mono è più larga di Iosevka (0,6em contro 0,5em per cella),
+ * quindi a 16px la griglia perdeva ~25 colonne. A 14px la cella è 8,4px, cioè
+ * quasi gli 8px di Iosevka a 16: si rientra nelle ~119 colonne di prima.
  */
-export const FONT_SIZE = { default: 16, min: 8, max: 40, step: 1 } as const
+export const FONT_SIZE = { default: 14, min: 8, max: 40 } as const
 
 export function clampFontSize(size: number): number {
   return Math.min(FONT_SIZE.max, Math.max(FONT_SIZE.min, Math.round(size)))
-}
-
-let current: number = FONT_SIZE.default
-
-export function currentFontSize(): number {
-  return current
-}
-
-export function setFontSize(size: number): void {
-  current = clampFontSize(size)
 }
 
 /**
@@ -38,8 +35,8 @@ export function setFontSize(size: number): void {
 export async function waitForFont(): Promise<void> {
   try {
     await Promise.all([
-      document.fonts.load(`400 ${current}px ${BUNDLED_FONT}`),
-      document.fonts.load(`700 ${current}px ${BUNDLED_FONT}`)
+      document.fonts.load(`400 ${FONT_SIZE.default}px ${BUNDLED_FONT}`),
+      document.fonts.load(`700 ${FONT_SIZE.default}px ${BUNDLED_FONT}`)
     ])
   } catch {
     // Font non disponibile: si monta comunque e vale la catena di ripiego.

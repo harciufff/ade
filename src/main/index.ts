@@ -32,14 +32,15 @@ function createWindow(): void {
     minWidth: 760,
     minHeight: 480,
     show: false,
-    // Unica eccezione agli hex: stesso valore di --sidebar (tokens.css), così
-    // il primo frame non lampeggia bianco. Tenere allineato a mano.
-    backgroundColor: '#0f0f0f',
+    // Unica eccezione agli hex: stesso valore di --terminal-bg (tokens.css),
+    // così il primo frame non lampeggia bianco. Tenere allineato a mano.
+    backgroundColor: '#161616',
     // Il terminale è la finestra: la finestra è di contenuto, non la cornice.
     useContentSize: true,
     titleBarStyle: 'hiddenInset',
-    // Centro dei semafori a 26px dall'alto, come la testata della sidebar.
-    trafficLightPosition: { x: 16, y: 20 },
+    // Centro dei semafori sull'asse della prima riga: y + metà del frame (14px)
+    // = 34px, cioè --first-line-center (tokens.css). Tenere allineato a mano.
+    trafficLightPosition: { x: 16, y: 27 },
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -53,6 +54,11 @@ function createWindow(): void {
     window = null
     ptys.killAll()
   })
+
+  // Il pinch del trackpad non deve riscalare la UI (né il terminale): il corpo
+  // del carattere si cambia solo con ⌘+/⌘−/⌘0 nel renderer, che agisce sul
+  // singolo terminale.
+  void window.webContents.setVisualZoomLevelLimits(1, 1)
 
   window.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url)

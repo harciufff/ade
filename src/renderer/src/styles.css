@@ -86,14 +86,16 @@ input:focus-visible {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-family: 'Iosevka NF Hatch', var(--font-ui);
+  font-family: var(--font-brand);
   font-size: var(--text-body); /* 14px: avvicina l'altezza delle maiuscole ai pallini */
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--foreground);
-  /* I semafori partono da y=20 con frame 14px (centro 27px); le maiuscole di
-     Iosevka hanno il centro a 25.6px: +1.4px le allinea esattamente. */
-  transform: translateY(1.4px);
+  /* La testata è alta il doppio dell'asse, quindi la line box è centrata a
+     34px; i semafori (y=27 + frame 14px) hanno il centro a 34px. Le maiuscole
+     di Iosevka stanno 0.4px sopra il centro della line box: +0.4px le porta
+     esatte sull'asse. */
+  transform: translateY(0.4px);
 }
 
 .sidebar-label {
@@ -132,6 +134,13 @@ input:focus-visible {
   color: var(--foreground);
 }
 
+/* "+" premuto: il chooser è aperto (nessuna sessione è attiva). */
+.icon-button[aria-pressed='true'],
+.icon-button[aria-pressed='true']:hover {
+  background: var(--accent-pressed);
+  color: var(--accent);
+}
+
 .session-list {
   flex: 1;
   min-height: 0;
@@ -151,6 +160,16 @@ input:focus-visible {
 
 .session:hover {
   background: var(--row-hover);
+}
+
+/* Zero sessioni: una riga sola, spenta, che non si evidenzia. */
+.session-empty {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  font-size: var(--text-sm);
+  color: var(--muted-foreground);
 }
 
 .session.selected {
@@ -348,7 +367,7 @@ input:focus-visible {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  font-family: 'Iosevka NF Hatch', var(--font-mono);
+  font-family: var(--font-mono);
   line-height: var(--chooser-line-height);
   color: var(--terminal-fg);
   container-type: inline-size;
@@ -383,7 +402,7 @@ input:focus-visible {
 }
 
 .chooser-prompt-arrow {
-  color: var(--primary);
+  color: var(--accent);
 }
 
 .chooser-typing {
@@ -458,7 +477,7 @@ input:focus-visible {
 }
 
 .chooser-pointer {
-  color: var(--primary);
+  color: var(--accent);
   white-space: pre;
 }
 
@@ -467,7 +486,7 @@ input:focus-visible {
 }
 
 .chooser-mark {
-  color: var(--primary);
+  color: var(--accent);
   white-space: pre;
 }
 
@@ -480,12 +499,12 @@ input:focus-visible {
 }
 
 .chooser-row.selected .chooser-name {
-  color: var(--terminal-fg);
+  color: var(--foreground-strong);
   font-weight: 600;
 }
 
 .chooser-match {
-  color: var(--primary);
+  color: var(--accent);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
@@ -562,8 +581,13 @@ input:focus-visible {
   white-space: pre;
 }
 
+/* Il colore non basta mai da solo: lo stato porta la parola. */
 .chooser-note.error {
   color: var(--error-foreground);
+}
+
+.chooser-note.error::before {
+  content: 'error: ';
 }
 
 .chooser-hints {

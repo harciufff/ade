@@ -1,5 +1,5 @@
 import type { Terminal } from '@xterm/xterm'
-import { clampFontSize, currentFontSize, FONT_SIZE, setFontSize } from './terminal-font'
+import { clampFontSize, FONT_SIZE } from './terminal-font'
 
 interface Mounted {
   term: Terminal
@@ -10,14 +10,8 @@ interface Mounted {
 /** Terminale di ogni pane: le scorciatoie lo raggiungono dal DOM. */
 const terminals = new WeakMap<Element, Mounted>()
 
-/** Ultimo pane sotto il puntatore: i keyup di ⌘ arrivano alla finestra, senza target. */
-let active: (() => Terminal | null) | null = null
-
-const zoomListeners = new Set<() => void>()
-
 export function rememberTerminal(page: Element, term: Terminal, refit: () => void): void {
   terminals.set(page, { term, refit })
-  active = () => terminalOf(page)
 }
 
 export function forgetTerminal(page: Element): void {
@@ -29,45 +23,67 @@ export function terminalOf(node: EventTarget | null): Terminal | null {
   return page ? (terminals.get(page)?.term ?? null) : null
 }
 
-/** Il terminale dell'ultimo pane puntato (per menu e keyup). */
+/**
+ * Terminale del pane attivo (`.pane.active`, cioè `activeId`): è l'unico
+ * bersaglio dello zoom, non quello sotto il puntatore. Con il chooser aperto il
+ * pane attivo è il chooser, che non ha terminale montato: qui non c'è niente.
+ */
+function activeMounted(): Mounted | null {
+  const page = document.querySelector<Element>('.pane.active')
+  return page ? (terminals.get(page) ?? null) : null
+}
+
 export function activeTerminal(): Terminal | null {
-  return active?.() ?? null
+  return activeMounted()?.term ?? null
 }
 
-/** La barra comandi mostra il corpo del carattere: si iscrive qui per ridisegnarlo. */
-export function subscribeZoom(listener: () => void): () => void {
-  zoomListeners.add(listener)
-  return () => {
-    zoomListeners.delete(listener)
-  }
-}
-
-export const ZOOM_CODES = ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract', 'Digit0', 'Numpad0']
+/*
+ * I tasti si leggono dal carattere (`key`), non dalla posizione fisica
+ * (`code`): su una tastiera italiana "+" sta sul tasto che sulla US è `]`,
+ * quindi `code` è BracketRight e non Equal. I `code` restano solo per il
+ * tastierino numerico, che manda `+`/`-` ma non sempre un `key` affidabile.
+ */
+const ZOOM_KEYS = ['+', '=', '-', '_', '0']
+const ZOOM_CODES = ['Equal', 'NumpadAdd', 'Minus', 'NumpadSubtract', 'Digit0', 'Numpad0']
 
 export function isZoomChord(event: KeyboardEvent): boolean {
-  return event.metaKey && !event.ctrlKey && !event.altKey && ZOOM_CODES.includes(event.code)
+  if (!event.metaKey || event.ctrlKey || event.altKey) return false
+  return ZOOM_KEYS.includes(event.key) || ZOOM_CODES.includes(event.code)
 }
 
-export function zoomStepFromCode(code: string): number {
-  if (code === 'Digit0' || code === 'Numpad0') return 0
-  if (code === 'Minus' || code === 'NumpadSubtract') return -1
+export function zoomStep(event: KeyboardEvent): number {
+  if (event.key === '0' || event.code === 'Digit0' || event.code === 'Numpad0') return 0
+  if (event.key === '-' || event.key === '_') return -1
+  if (event.code === 'Minus' || event.code === 'NumpadSubtract') return -1
   return 1
 }
 
 /**
- * Zoom su *ogni* terminale: sono la stessa vista, con un carattere solo.
- * `fontSize` di xterm rifà misura della cella; poi ogni pane deve rifare il fit,
- * altrimenti la griglia cresce oltre la cornice e l'ultima colonna sparisce.
+ * Zoom della sola sessione attiva. Lo stato è `term.options.fontSize`, quindi
+ * ogni pane tiene il proprio corpo e cambiando sessione non si tocca niente.
+ * `fontSize` di xterm rifà la misura della cella; poi quel pane rifà il fit
+ * (righe/colonne al PTY) e riallinea la prima riga, altrimenti la griglia
+ * crescerebbe oltre la cornice e l'ultima colonna sparirebbe.
  */
 export function applyZoom(steps: number): void {
-  if (steps === 0) setFontSize(FONT_SIZE.default)
-  else setFontSize(clampFontSize(currentFontSize() + steps))
-  for (const page of document.querySelectorAll('.pane')) {
-    const mounted = terminals.get(page)
-    if (!mounted) continue
-    if (mounted.term.options.fontSize === currentFontSize()) continue
-    mounted.term.options.fontSize = currentFontSize()
+  const mounted = activeMounted()
+  if (!mounted) return
+  const current = mounted.term.options.fontSize ?? FONT_SIZE.default
+  const next = clampFontSize(steps === 0 ? FONT_SIZE.default : current + steps)
+  if (next === current) return
+  mounted.term.options.fontSize = next
+  // xterm rimisura la cella quando cambia `fontSize`, ma non promette che sia
+  // già successo: un fit nello stesso tick leggerebbe la cella vecchia e la
+  // griglia resterebbe dimensionata sul corpo precedente (righe/colonne al PTY
+  // sbagliate, ultima riga e ultima colonna fuori dal pannello). Il fit si
+  // ripete quindi ai due frame successivi, quando la misura è quella nuova.
+  refitSoon(mounted)
+}
+
+function refitSoon(mounted: Mounted): void {
+  mounted.refit()
+  requestAnimationFrame(() => {
     mounted.refit()
-  }
-  for (const listener of zoomListeners) listener()
+    requestAnimationFrame(() => mounted.refit())
+  })
 }

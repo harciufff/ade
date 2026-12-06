@@ -4,19 +4,29 @@ interface SidebarProps {
   sessions: Session[]
   activeId: string | null
   appName: string
-  draft: boolean
+  /** Chooser aperto: nessuna riga è attiva, il "+" resta premuto. */
+  chooserOpen: boolean
   onSelect(id: string): void
   onClose(id: string): void
   onCreate(): void
 }
 
-export function Sidebar({ sessions, activeId, appName, draft, onSelect, onClose, onCreate }: SidebarProps) {
+export function Sidebar({
+  sessions,
+  activeId,
+  appName,
+  chooserOpen,
+  onSelect,
+  onClose,
+  onCreate
+}: SidebarProps) {
   return (
     <aside className="sidebar">
       <div className="sidebar-head">
         <span className="sidebar-brand">{appName}</span>
         <button
           className="icon-button"
+          aria-pressed={chooserOpen}
           onMouseDown={(event) => event.preventDefault()}
           onClick={onCreate}
           title="New session (⌘T)"
@@ -31,8 +41,13 @@ export function Sidebar({ sessions, activeId, appName, draft, onSelect, onClose,
       </div>
 
       <nav className="session-list" aria-label="Sessions">
+        {sessions.length === 0 && <div className="session-empty">no sessions</div>}
+
         {sessions.map((session) => (
-          <div key={session.id} className={`session ${session.id === activeId ? 'selected' : ''}`}>
+          <div
+            key={session.id}
+            className={`session ${!chooserOpen && session.id === activeId ? 'selected' : ''}`}
+          >
             <button
               className="session-main"
               onClick={() => onSelect(session.id)}
@@ -54,13 +69,6 @@ export function Sidebar({ sessions, activeId, appName, draft, onSelect, onClose,
           </div>
         ))}
 
-        {draft && (
-          <div className="session selected" aria-current="true">
-            <span className="session-main">
-              <span className="session-title">new session</span>
-            </span>
-          </div>
-        )}
       </nav>
     </aside>
   )
