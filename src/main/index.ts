@@ -13,6 +13,11 @@ app.setName('Hatch')
 
 let window: BrowserWindow | null = null
 
+// Vero finché `whenReady` non ha creato la prima finestra: `activate` può
+// arrivare durante l'avvio (prima del primo createWindow) e non deve creare una
+// seconda finestra prima che esista la prima.
+let starting = true
+
 const ptys = new PtyManager({
   onData: (id, data) => send(IPC.ptyData, id, data),
   onExit: (id, code) => send(IPC.ptyExit, id, code),
@@ -26,7 +31,11 @@ function send(channel: string, ...args: unknown[]): void {
 }
 
 function createWindow(): void {
-  window = new BrowserWindow({
+  // Una finestra sola: una seconda chiamata non deve sostituire quella viva
+  // (la prima resterebbe orfana e le due si sovrapporrebbero).
+  if (window && !window.isDestroyed()) return
+
+  const win = new BrowserWindow({
     width: 1240,
     height: 800,
     minWidth: 760,
@@ -49,26 +58,33 @@ function createWindow(): void {
     }
   })
 
-  window.on('ready-to-show', () => window?.show())
-  window.on('closed', () => {
-    window = null
+  window = win
+
+  win.on('ready-to-show', () => win.show())
+  win.on('closed', () => {
+    if (window === win) window = null
     ptys.killAll()
   })
 
-  // Il pinch del trackpad non deve riscalare la UI (né il terminale): il corpo
-  // del carattere si cambia solo con ⌘+/⌘−/⌘0 nel renderer, che agisce sul
-  // singolo terminale.
-  void window.webContents.setVisualZoomLevelLimits(1, 1)
-
-  window.webContents.setWindowOpenHandler(({ url }) => {
+  win.webContents.setWindowOpenHandler(({ url }) => {
     void shell.openExternal(url)
     return { action: 'deny' }
   })
-  window.webContents.on('will-navigate', (event) => event.preventDefault())
+  win.webContents.on('will-navigate', (event) => event.preventDefault())
+
+  // Il pinch del trackpad non deve riscalare la UI (né il terminale): il corpo
+  // del carattere si cambia solo con ⌘+/⌘−/⌘0 nel renderer, che agisce sul
+  // singolo terminale. La chiamata lavora sul frame, che prima del caricamento
+  // non esiste: lì la promise rifiuta con "Render frame was disposed before
+  // WebFrameMain could be accessed" e, non gestita, diventa un
+  // UnhandledPromiseRejection. Si applica quindi a pagina pronta, con catch.
+  win.webContents.on('did-finish-load', () => {
+    void win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {})
+  })
 
   const devUrl = process.env['ELECTRON_RENDERER_URL']
-  if (devUrl) void window.loadURL(devUrl)
-  else void window.loadFile(join(__dirname, '../renderer/index.html'))
+  if (devUrl) void win.loadURL(devUrl)
+  else void win.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
 app.whenReady().then(async () => {
@@ -92,10 +108,14 @@ app.whenReady().then(async () => {
   // La lista è pronta al primo frame: niente stato di caricamento all'avvio.
   await prefetchMachines()
   createWindow()
+  starting = false
+})
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
-  })
+// Riapertura dal Dock dopo aver chiuso la finestra: solo con zero finestre.
+// Durante l'avvio non fa niente, la prima finestra arriva da whenReady.
+app.on('activate', () => {
+  if (starting || BrowserWindow.getAllWindows().length > 0) return
+  createWindow()
 })
 
 app.on('before-quit', () => ptys.killAll())
